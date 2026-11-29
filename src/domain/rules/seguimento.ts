@@ -547,6 +547,28 @@ export function tituloParaNumero(titulo: string): number | undefined {
   return m ? Number(m[1]) : undefined
 }
 
+/** Ponto da evolução sorológica: o título do VDRL numa data, em número de diluições (NR = 0, 1:1 = 1, 1:2 = 2...). */
+export interface PontoSorologico {
+  data: ISODate
+  resultado: string
+  diluicoes: number
+}
+
+/**
+ * Evolução sorológica do caso (sífilis), em ordem de data, para o gráfico da evolução clínica.
+ * Em diluições (escala log2) a queda esperada de 2 diluições aparece como 2 degraus, não como um tombo.
+ */
+export function curvaSorologica(caso: Pick<Caso, 'seguimento'>): PontoSorologico[] {
+  return caso.seguimento
+    .map((s) => {
+      const n = tituloParaNumero(s.resultado)
+      const diluicoes = n !== undefined ? Math.round(Math.log2(n)) + 1 : /n[ãa]o\s*reagente/i.test(s.resultado) ? 0 : undefined
+      return diluicoes === undefined ? undefined : { data: s.data, resultado: s.resultado, diluicoes }
+    })
+    .filter((p): p is PontoSorologico => p !== undefined)
+    .sort((x, y) => x.data.localeCompare(y.data))
+}
+
 /** Resposta ao tratamento: queda de 2 diluições (4×) em até 6 meses (PCDT IST). */
 export function avaliarRespostaSorologica(caso: Caso): 'adequada' | 'aguardando' | 'atencao' | undefined {
   if (caso.agravo !== 'sifilis' || !caso.tratamento?.iniciadoEm) return undefined

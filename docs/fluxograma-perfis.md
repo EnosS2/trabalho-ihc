@@ -14,7 +14,9 @@ as imagens em PNG ficam em [`docs/fluxogramas/`](fluxogramas/), em versão verti
 | 5 | Administração do sistema | Suporte de TI | Sistema, sem dados clínicos |
 
 Todos entram pelo mesmo login, com e-mail institucional e senha ou com a conta gov.br. O painel e o menu
-que aparecem depois dependem do perfil.
+que aparecem depois dependem do perfil, que vem da conta (não se escolhe nem se troca dentro da sessão).
+Em qualquer etapa, depois de 10 minutos sem uso a tela bloqueia e só volta com a senha da mesma pessoa;
+quem não é ela sai e entra com a própria conta. Nome, perfil e UBS de quem está conectado ficam no alto de todas as telas.
 
 ---
 

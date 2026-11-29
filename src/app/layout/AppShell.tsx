@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
+import { useBloqueioPorInatividade, useSessaoAtiva } from '@/app/sessao'
 import { ultimaAtualizacao, VERSAO } from '@/app/versao'
 import { DATA_REFERENCIA_DEMO, formatarData } from '@/lib/datas'
 import { Sidebar } from './Sidebar'
@@ -15,6 +16,8 @@ export function AppShell() {
   const local = useLocation()
   const main = useRef<HTMLElement>(null)
   const primeiraRenderizacao = useRef(true)
+  const sessao = useSessaoAtiva()
+  useBloqueioPorInatividade(!sessao.bloqueada)
 
   // Em navegação SPA, leva o foco ao conteúdo para leitores de tela anunciarem a nova página.
   useEffect(() => {

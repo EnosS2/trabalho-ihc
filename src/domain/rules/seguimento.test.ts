@@ -4,6 +4,7 @@ import { interpretarAgravo } from './fluxograma'
 import {
   aplicarAcao,
   avaliarRespostaSorologica,
+  curvaSorologica,
   criarCaso,
   derivarStatus,
   etapasDoCaso,
@@ -234,5 +235,25 @@ describe('desfazer registros do caso', () => {
     const c = casoSifilis(false)
     expect(registroDaAcao(c, { tipo: 'iniciar_tratamento', data: '2026-01-21' })).toEqual({ tipo: 'dose', numero: 1 })
     expect(registroDaAcao(c, { tipo: 'anotar', id: 'a', data: '2026-01-21', autorId: 'x', texto: 'oi' })).toBeNull()
+  })
+})
+
+describe('curvaSorologica', () => {
+  it('converte títulos em diluições, ignora o que não é título e ordena por data', () => {
+    const curva = curvaSorologica({
+      seguimento: [
+        { id: 'b', data: '2026-03-01', exame: 'VDRL', resultado: '1:8' },
+        { id: 'a', data: '2026-01-01', exame: 'VDRL', resultado: '1:32' },
+        { id: 'c', data: '2026-05-01', exame: 'VDRL', resultado: 'Não reagente' },
+        { id: 'd', data: '2026-04-01', exame: 'VDRL', resultado: 'pendente' },
+        { id: 'e', data: '2026-02-01', exame: 'VDRL', resultado: '1:1' },
+      ],
+    })
+    expect(curva.map((p) => [p.data, p.diluicoes])).toEqual([
+      ['2026-01-01', 6],
+      ['2026-02-01', 1],
+      ['2026-03-01', 4],
+      ['2026-05-01', 0],
+    ])
   })
 })

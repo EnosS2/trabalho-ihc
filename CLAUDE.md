@@ -27,7 +27,8 @@ Caminhos relativos a `src/`. Atualize esta seção ao criar, mover ou renomear a
 - `domain/types.ts` — todos os tipos (Pessoa, Testagem, Caso, Notificacao, LoteInsumo, Usuario...).
 - `domain/rotulos.ts` — rótulos pt-BR de enums (agravo, sexo, raça/cor, status, motivo...). Texto de opção de select mora aqui.
 - `domain/permissoes.ts` — perfis, matriz de permissões, `pode()`, níveis de acesso.
-- `domain/parametros.ts` — prazos e estoque mínimo padrão.
+- `domain/personas.ts` — `PERSONA` de cada perfil: nome, quem é, motivo de uso, tarefas, o que não vê.
+- `domain/parametros.ts` — prazos e estoque mínimo padrão; `MINUTOS_PARA_BLOQUEIO` (tela bloqueia sem uso).
 - `domain/rules/fluxograma.ts` — interpretação dos testes rápidos (HIV TR1/TR2, sífilis, hepatites) e condutas.
 - `domain/rules/seguimento.ts` — caso: criação, status derivado, pendências/prazos, ações (`aplicarAcao`), desfazer registros, etapas da fita.
 - `domain/rules/notificacao.ts` — quando o caso é notificável, destino, prazo e completude da ficha.
@@ -44,12 +45,12 @@ Caminhos relativos a `src/`. Atualize esta seção ao criar, mover ou renomear a
 
 **App e layout**
 - `app/router.tsx` — rotas e permissão por rota. `app/navegacao.ts` — itens e grupos do menu lateral.
-- `app/sessao.tsx` — sessão demo (sem sessão → `/entrar`), `usePode`, bloqueio por permissão. `app/preferencias.tsx` — fonte, alto contraste, tema, animações.
+- `app/sessao.tsx` — sessão demo (sem sessão → `/entrar`; bloqueada → `TelaBloqueada` por cima), `useBloqueioPorInatividade`, `usePode`, bloqueio por permissão. `app/preferencias.tsx` — fonte, alto contraste, tema, animações.
 - `app/versao.ts` — versão no rodapé (data do último commit, injetada pelo `vite.config.ts`).
-- `app/layout/` — `AppShell` (estrutura + rodapé com a data de referência), `Sidebar`, `Topbar` (menu do usuário, troca de perfil), `SinoAlertas` (sino da barra superior), `Suspenso` (painel suspenso do sino e do menu do usuário), `BuscaGlobal` (busca de pessoas, atalho `/`), `Acessibilidade`, `AlternarTema`, `Logo`.
+- `app/layout/` — `AppShell` (estrutura + rodapé com a data de referência), `Sidebar`, `Topbar` (identidade do usuário em todas as telas, menu do usuário, bloquear tela, sair), `TelaBloqueada` (desbloqueio com a senha da mesma conta), `Identidade` (`Avatar`, `perfilELotacao`), `SinoAlertas` (sino da barra superior), `Suspenso` (painel suspenso do sino e do menu do usuário), `BuscaGlobal` (busca de pessoas, atalho `/`), `Acessibilidade`, `AlternarTema`, `Logo`.
 
 **Design system (`components/`)**
-- `ui/Form.tsx` — `Field` (rótulo/dica/erro), `GrupoCampos`, `Input`, `InputData` (dd/mm/aaaa), `Select`, `Textarea`, `Checkbox`, `RadioCards`, `Segmented`.
+- `ui/Form.tsx` — `Field` (rótulo/dica/erro), `GrupoCampos`, `Input`, `InputData` (dd/mm/aaaa), `InputSenha`, `Select`, `Textarea`, `Checkbox`, `RadioCards`, `Segmented`.
 - `ui/Layout.tsx` — `PageHeader` (título, trilha, título da aba), `Resumo`/`Stat`, `Medidor`, `Stepper`, `LinhaDoTempo`, `DescricaoLista`, `Meta`.
 - `ui/Dialog.tsx` — `Dialog` (com `alteracoesPendentes`) e `ConfirmDialog`. `ui/Toast.tsx` — avisos, com ação opcional ("Desfazer").
 - `ui/Badge.tsx` — `Badge`, `AgravoBadge`, `GestanteBadge`, `PrazoBadge`, `StatusCasoBadge`. `ui/FitaDoCaso.tsx` — trilha do caso.
@@ -66,8 +67,8 @@ Caminhos relativos a `src/`. Atualize esta seção ao criar, mover ou renomear a
 - `painel/` — painel por perfil (UBS, ACS, gestor, admin).
 - `testagem/` — `NovaTestagemPage` (assistente em 4 passos), `TestagensPage` (lista), `TestagemDetalhePage`.
 - `pessoas/` — lista, detalhe, `PessoaFormulario` (cadastro, zod) usado na página e no diálogo do assistente.
-- `seguimento/` — `SeguimentoPage` (quadro/lista), `CasoDetalhePage` (ações, histórico, notificação), `componentes.tsx` (lista de pendências, `ProximaAcao` em destaque, usada também na página da pessoa).
+- `seguimento/` — `SeguimentoPage` (quadro/lista), `CasoDetalhePage` (ações, evolução clínica com curva do VDRL, quem vê o caso, notificação), `componentes.tsx` (lista de pendências, `ProximaAcao` em destaque, usada também na página da pessoa).
 - `busca-ativa/`, `notificacoes/`, `estoque/`, `indicadores/`, `auditoria/`, `config/` — uma página cada.
 - `ajuda/` — Central de ajuda (FAQ, fluxogramas, teclado), `GuiaInterfacePage` (paleta, tipografia, ícones), `PerfisPage`.
 
-**Documentação**: `TODO.md` (plano e registro de alterações), `docs/design-ihc.md` (decisões de IHC), `docs/fluxograma-perfis.md` (fluxogramas por perfil, imagens em `docs/fluxogramas/`; atualizar ao mudar telas ou permissões), `README.md`.
+**Documentação**: `TODO.md` (plano e registro de alterações), `docs/design-ihc.md` (decisões de IHC), `docs/fluxograma-perfis.md` (fluxogramas por perfil, imagens em `docs/fluxogramas/`; atualizar ao mudar telas ou permissões), `docs/relatorio-melhorias.md` (Trabalho 1.2, Etapa 3: correções dos itens 6 a 10), `README.md`.

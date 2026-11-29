@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronDown, CircleX } from 'lucide-react'
+import { CalendarDays, ChevronDown, CircleX, Eye, EyeOff } from 'lucide-react'
 import {
   cloneElement,
   isValidElement,
@@ -397,5 +397,38 @@ export function Segmented<T extends string>({
         ))}
       </div>
     </fieldset>
+  )
+}
+
+/**
+ * Senha com botão de mostrar/ocultar (login e desbloqueio da tela). Recebe do <Field> o id e os atributos
+ * aria e os repassa ao input.
+ */
+export function InputSenha({
+  value,
+  onChange,
+  ...rest
+}: { value: string; onChange: (v: string) => void } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
+  const [visivel, setVisivel] = useState(false)
+  return (
+    <div className="relative">
+      <Input
+        autoComplete="current-password"
+        {...rest}
+        type={visivel ? 'text' : 'password'}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="pr-12"
+      />
+      <button
+        type="button"
+        onClick={() => setVisivel((v) => !v)}
+        aria-pressed={visivel}
+        aria-label={visivel ? 'Ocultar senha' : 'Mostrar senha'}
+        className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center rounded-r-md text-muted hover:text-fg"
+      >
+        {visivel ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+      </button>
+    </div>
   )
 }

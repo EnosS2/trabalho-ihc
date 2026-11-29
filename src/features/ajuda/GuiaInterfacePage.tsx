@@ -7,6 +7,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/Card'
 import { Aviso } from '@/components/ui/Feedback'
 import { PageHeader } from '@/components/ui/Layout'
 import { NIVEL_ACESSO, PERMISSOES, type Permissao } from '@/domain/permissoes'
+import { PERSONA } from '@/domain/personas'
 import { AGRAVOS, PERFIL_ROTULO, STATUS_CASO_ORDEM } from '@/domain/rotulos'
 import type { Perfil } from '@/domain/types'
 import { usePreferencias } from '@/app/preferencias'
@@ -161,13 +162,21 @@ export default function GuiaInterfacePage() {
         </nav>
 
         <div className="flex min-w-0 flex-col gap-6">
-          <Secao id="perfis" titulo={SECOES[0].titulo} descricao="Cinco níveis hierárquicos. O menu, as rotas, os botões e a API aplicam a mesma matriz.">
-            <ul className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          <Secao id="perfis" titulo={SECOES[0].titulo} descricao="Cinco níveis hierárquicos, cada um com uma pessoa típica (nome e motivo de uso). O menu, as rotas, os botões e a API aplicam a mesma matriz.">
+            <ul className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {PERFIS.map((p) => (
-                <li key={p} className="rounded-xl border border-border p-3">
-                  <p className="text-xs font-bold text-primary">Nível {NIVEL_ACESSO[p].nivel}</p>
-                  <p className="font-bold">{PERFIL_ROTULO[p]}</p>
-                  <p className="text-sm text-muted">Escopo: {NIVEL_ACESSO[p].escopo}</p>
+                <li key={p} className="flex flex-col gap-2 rounded-xl border border-border p-3">
+                  <div>
+                    <p className="text-xs font-bold text-primary">Nível {NIVEL_ACESSO[p].nivel}</p>
+                    <p className="font-bold">{PERFIL_ROTULO[p]}</p>
+                    <p className="text-sm text-muted">Escopo: {NIVEL_ACESSO[p].escopo}</p>
+                  </div>
+                  <dl className="text-sm">
+                    <dt className="text-muted">Nome</dt>
+                    <dd className="font-bold">{PERSONA[p].nome}</dd>
+                    <dt className="mt-1 text-muted">Motivo de uso</dt>
+                    <dd>{PERSONA[p].motivo}</dd>
+                  </dl>
                 </li>
               ))}
             </ul>

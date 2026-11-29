@@ -18,6 +18,35 @@ de permissões (`src/domain/permissoes.ts`). A API não depende do menu escondid
 | 4 | Gestão APS / Vigilância | Coordenadoria, DVS | Toda a rede, **só agregado** |
 | 5 | Administração do sistema | Suporte de TI | Configuração, **sem dado clínico** |
 
+### Pessoa típica de cada perfil (nome e motivo de uso)
+
+Cada perfil tem uma persona, com o nome da conta de demonstração, para quem testa reconhecer a pessoa ao entrar.
+A mesma informação aparece em `/perfis`, no menu do usuário (motivo do perfil em uso) e no Guia de interface.
+Fonte única: `src/domain/personas.ts`.
+
+| Perfil | Nome | Quem é | Motivo de uso | O que não vê |
+|---|---|---|---|---|
+| ACS | Joana Martins | Agente comunitária da UBS Glória; usa o celular nas visitas | Saber quem da microárea perdeu um retorno e registrar a visita ou o telefonema na hora, sem lista em papel | Diagnóstico, exame e tratamento |
+| Executor(a) | Ana Paula Ribeiro | Enfermeira da UBS Glória; faz testes rápidos o dia todo | Registrar o teste seguindo o fluxograma sem errar a sequência e não perder quem aguarda confirmatório ou tratamento | Outras UBS; gestão de estoque, notificação e usuários |
+| Responsável técnica | Beatriz Rocha | Enfermeira RT da UBS Glória; responde pela unidade | Evitar que kits vençam ou faltem, notificar no prazo e mostrar os resultados da unidade | Outras UBS; configuração do sistema |
+| Gestão APS / Vigilância | Marcos Pereira | Gestão da APS e DVS; acompanha as 10 UBS | Comparar UBS e territórios para distribuir insumos e cobrar o seguimento, sem dados de pacientes | Nomes, documentos e evolução clínica |
+| Administração | Paula Schmitt | Suporte de TI da Secretaria | Liberar e bloquear acessos, ajustar prazos e investigar na auditoria quem fez o quê | Dados clínicos e cadastros de pessoas |
+
+### Como o sistema garante que o perfil é de quem está usando
+
+- **O perfil vem da conta, não da tela.** A sessão guarda só a conta autenticada (e-mail e senha; na versão final,
+  gov.br). A cada chamada, a API lê o perfil da conta e aplica a matriz de permissões. Não existe troca de perfil
+  dentro da sessão: o antigo seletor "Trocar perfil" foi removido. Para usar outra conta, é preciso sair e digitar
+  a senha dela.
+- **Bloqueio da tela.** O computador da UBS é compartilhado. Depois de 10 minutos sem uso (`MINUTOS_PARA_BLOQUEIO`),
+  ou pelo "Bloquear tela" no menu do usuário, a tela bloqueia. Enquanto bloqueada, a API não responde nada. Só a
+  senha **da mesma conta** desbloqueia; a de outra conta é recusada. Quem não é a pessoa usa "Sair e entrar com
+  outra conta". O que estava aberto continua por baixo, então ninguém perde o que digitou. Recarregar a página
+  não pula o bloqueio.
+- **Rastro.** Entrada, saída, bloqueio, senha errada, desbloqueio e cada abertura de caso ficam na auditoria.
+- **Identidade sempre à vista.** Nome, perfil e UBS de quem está conectado aparecem no alto de todas as telas
+  (ver seção 3).
+
 **Minimização de dados (LGPD).** Cada perfil vê só o necessário. O ACS vê nome, endereço e telefone de quem
 precisa voltar à UBS, mas não vê o motivo clínico. O gestor vê números. O administrador vê usuários e auditoria.
 CNS e CPF aparecem mascarados nas listas (`•••• 1234`) e só se revelam no cadastro, por ação explícita. Toda
@@ -42,13 +71,23 @@ Cada perfil entra num **painel próprio** com as tarefas do dia, sem telas que n
   Se for gestante com sífilis reagente, o sistema pergunta se a 1ª dose foi aplicada, conforme a Nota Técnica CAIST/SMS.
 - **Seguimento do caso.** Uma trilha mostra Teste → Confirmação → Tratamento → Seguimento → Desfecho. As ações são
   contextuais: só aparece o botão que faz sentido no momento (reconhecer em vez de lembrar).
+- **Evolução clínica (detalhe do caso).** Para quem tem acesso (executor e RT da UBS), a evolução é uma linha do
+  tempo única, do registro mais recente ao mais antigo: teste rápido, coleta e resultado do confirmatório, início
+  do tratamento e cada dose, exames de seguimento, tentativas de busca ativa, anotações da equipe (com autor),
+  notificação e desfecho. Na sífilis, acima da linha do tempo, um gráfico mostra a **titulação do VDRL ao longo do
+  tempo** em diluições, com a linha de meta (2 diluições abaixo do título inicial) e uma frase de leitura
+  ("resposta adequada", "investigar falha ou reinfecção"); o gráfico tem alternativa em tabela. Ao lado, o quadro
+  **"Quem vê esta evolução"** diz com qual conta você está vendo, como cada perfil vê (ou não vê) o caso e lista os
+  últimos acessos e registros, tirados da auditoria. Abrir o caso gera um registro de acesso (um a cada 10
+  minutos por pessoa). Quem não tem acesso não vê a evolução: o ACS vê só que a pessoa precisa voltar à UBS; a
+  gestão vê números; a administração, só a auditoria.
 - **Busca ativa.** É criada automaticamente quando alguém perde um prazo presencial e resolvida automaticamente quando a pendência é registrada.
 
 ## 3. Composição
 
 ### Layout adotado
 - **Casca da aplicação:** barra lateral escura (navegação global agrupada por etapa do trabalho: Atendimento,
-  Acompanhamento, Gestão, Sistema) + barra superior (contexto UBS/coordenadoria e menu do usuário/troca de perfil); preferências de
+  Acompanhamento, Gestão, Sistema) + barra superior (busca, alertas e **identidade de quem está conectado**: nome, perfil e UBS); preferências de
   visualização (tema e acessibilidade) no rodapé da barra lateral
   + área de conteúdo com largura máxima de 80rem.
 - **Página:** trilha de navegação → título (h1) e descrição → **uma** ação primária à direita → conteúdo principal à
@@ -102,6 +141,8 @@ Cada perfil entra num **painel próprio** com as tarefas do dia, sem telas que n
 - Tabelas viram cartões com pares rótulo/valor em telas pequenas, sem rolagem horizontal.
 - Grades de indicadores passam de 1 para 2 e 4 colunas; o quadro de casos rola na horizontal.
 - Alvos de toque têm no mínimo 44px.
+- **Quem está conectado, em qualquer largura:** de 640px para cima, nome e "perfil, UBS" ficam no botão do menu do
+  usuário; no celular, onde não cabem ali, ficam numa faixa fina logo abaixo da barra superior, sempre visível.
 - A busca ativa foi desenhada para o celular do ACS: telefone clicável (`tel:`) e endereço em destaque.
 
 ## 4. Harmonia de cores e paleta
@@ -207,4 +248,6 @@ universal, e a sigla é o signo que a equipe já usa no dia a dia.
 - **Filtros, abas e visões ficam na URL** (Testagens, Seguimento, Pessoas, Estoque, Notificações, Indicadores, Auditoria, Configurações, Busca ativa, Painel): ao abrir um detalhe e voltar, a tela reaparece como estava, e o endereço pode ser compartilhado.
 - **Busca global de pessoas** na barra superior (Trunk Test de Krug: "onde está a busca?"), com atalho `/`, padrão ARIA de combobox (setas, Enter, Esc) e, no celular, lupa que abre o campo.
 - **Nome social** (Portaria nº 1.820/2009): a regra `nomeDeExibicao` (`src/domain/rules/pessoa.ts`) é usada em todas as telas, listas e buscas; o nome civil aparece só no cadastro e na ficha de notificação.
+- **Tela bloqueada** acessível: `<dialog>` modal nativo (fica por cima de qualquer outro diálogo e torna o resto
+  inerte), foco no campo de senha, `Esc` não fecha, erro de senha ligado ao campo, mostrar/ocultar senha.
 - Linguagem simples, sem jargão técnico de sistema.

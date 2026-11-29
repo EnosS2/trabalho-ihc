@@ -26,7 +26,7 @@ npm run build      # typecheck + build de produção
 npm run lint
 ```
 
-O sistema abre na tela de login (fictício: as senhas só existem na API mock). A própria tela lista os acessos de demonstração e preenche o formulário com um clique. Depois de entrar, dá para trocar de perfil ou sair pelo menu do usuário, no canto superior direito; a página `/perfis` explica o que cada um pode fazer. Cada perfil tem nível de acesso e interface próprios.
+O sistema abre na tela de login (fictício: as senhas só existem na API mock). A própria tela lista os acessos de demonstração e preenche o formulário com um clique. O perfil vem da conta: não há troca de perfil dentro da sessão. Para ver outro perfil, saia (menu do usuário, no canto superior direito) e entre com a senha dele; a página `/perfis` mostra a pessoa típica de cada perfil (nome e motivo de uso) e o que ela pode fazer. A tela bloqueia após 10 minutos sem uso (ou por "Bloquear tela") e só volta com a senha da mesma conta. Nome, perfil e UBS de quem está conectado aparecem no alto de todas as telas.
 
 | Perfil | Pessoa demo | E-mail | Senha | O que experimentar |
 |---|---|---|---|---|

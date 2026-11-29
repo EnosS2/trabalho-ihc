@@ -13,7 +13,7 @@ import { avaliarRespostaSorologica, derivarStatus, descreverRegistro, pendencias
 import { nomeDeExibicao, nomesPesquisaveis } from '@/domain/rules/pessoa'
 import { validarCns, validarCpf } from '@/domain/rules/documentos'
 import { formatarMes } from '@/lib/datas'
-import { AGRAVO_ROTULO, TIPOS_TESTE } from '@/domain/rotulos'
+import { AGRAVO_ROTULO, PERFIL_ROTULO, TIPOS_TESTE } from '@/domain/rotulos'
 import type {
   Agravo,
   Caso,
@@ -58,7 +58,8 @@ export class ErroDeAcesso extends Error {
 
 // ---------- infraestrutura ----------
 
-const CHAVE_SESSAO = 'testagem-ubs:sessao'
+/** Chave da sessão no localStorage (a tela escuta mudanças feitas em outras abas). */
+export const CHAVE_SESSAO = 'testagem-ubs:sessao'
 let latenciaAtiva = typeof window !== 'undefined' && import.meta.env.MODE !== 'test'
 
 export function configurarLatencia(ativa: boolean) {
@@ -82,18 +83,42 @@ async function escrever<T>(fn: (banco: Banco) => T): Promise<T> {
   return r
 }
 
-function idSessao(): string | null {
+/**
+ * Sessão gravada no navegador (no backend: token JWT assinado). O perfil NÃO fica na sessão: é lido da conta
+ * a cada chamada, então só muda se a administração mudar a conta. Bloqueada, a sessão não lê nem grava nada.
+ */
+interface RegistroSessao {
+  usuarioId: string
+  /** Início da sessão (ISO). */
+  desde: string
+  bloqueada?: boolean
+}
+
+function lerSessao(): RegistroSessao | null {
   try {
-    return localStorage.getItem(CHAVE_SESSAO)
+    const bruto = localStorage.getItem(CHAVE_SESSAO)
+    if (!bruto) return null
+    // Formato antigo (só o id) vira sessão nova.
+    return bruto.startsWith('{') ? (JSON.parse(bruto) as RegistroSessao) : { usuarioId: bruto, desde: agoraISO() }
   } catch {
     return null
   }
 }
 
+function gravarSessao(s: RegistroSessao | null) {
+  if (s) localStorage.setItem(CHAVE_SESSAO, JSON.stringify(s))
+  else localStorage.removeItem(CHAVE_SESSAO)
+}
+
+function idSessao(): string | null {
+  return lerSessao()?.usuarioId ?? null
+}
+
 function usuarioAtual(banco: Banco): Usuario {
-  const id = idSessao()
-  const u = id ? banco.usuarios.find((x) => x.id === id && x.ativo) : undefined
+  const s = lerSessao()
+  const u = s ? banco.usuarios.find((x) => x.id === s.usuarioId && x.ativo) : undefined
   if (!u) throw new ErroDeAcesso('Sessão expirada. Entre novamente.')
+  if (s?.bloqueada) throw new ErroDeAcesso('Sessão bloqueada. Digite sua senha para continuar.')
   return u
 }
 
@@ -114,6 +139,10 @@ export interface Sessao {
   ubs?: Ubs
   territorio?: Territorio
   microarea?: Microarea
+  /** Início da sessão (ISO). */
+  desde: string
+  /** Tela bloqueada (inatividade ou "Bloquear tela"): só volta com a senha da mesma conta. */
+  bloqueada: boolean
 }
 
 /** Perfis de demonstração, na ordem do seletor de perfil e da lista de acessos da tela de login. */
@@ -127,12 +156,16 @@ export function listarUsuariosDemo() {
   )
 }
 
-export function entrar(usuarioId: string) {
+/**
+ * Abre a sessão de uma conta. Não é exportada: a única porta de entrada é `entrarComCredenciais`
+ * (e-mail + senha). Não existe "trocar de perfil" sem senha: o perfil é o da conta autenticada.
+ */
+function iniciarSessao(usuarioId: string) {
   return escrever((b) => {
     const u = b.usuarios.find((x) => x.id === usuarioId && x.ativo)
     if (!u) throw new ErroDeNegocio('Usuário inativo ou inexistente.')
-    localStorage.setItem(CHAVE_SESSAO, u.id)
-    auditar(b, { usuarioId: u.id, ubsId: u.ubsId, acao: 'sessao.entrar', entidade: 'sessao', descricao: 'Entrou no sistema' })
+    gravarSessao({ usuarioId: u.id, desde: agoraISO() })
+    auditar(b, { usuarioId: u.id, ubsId: u.ubsId, acao: 'sessao.entrar', entidade: 'sessao', descricao: `Entrou no sistema (${PERFIL_ROTULO[u.perfil]})` })
     return u
   })
 }
@@ -167,29 +200,63 @@ export async function entrarComCredenciais({ email, senha }: { email: string; se
     if (!u.ativo) throw new ErroDeNegocio('Este usuário está inativo. Fale com o suporte.')
     return u.id
   })
-  return entrar(id)
+  return iniciarSessao(id)
 }
 
 export function sair() {
   return escrever((b) => {
     const id = idSessao()
     if (id) auditar(b, { usuarioId: id, acao: 'sessao.sair', entidade: 'sessao', descricao: 'Saiu do sistema' })
-    localStorage.removeItem(CHAVE_SESSAO)
+    gravarSessao(null)
+    return true
+  })
+}
+
+/** Bloqueia a tela (por inatividade ou a pedido). A sessão continua, mas nenhuma chamada responde até a senha. */
+export function bloquearSessao(motivo: 'inatividade' | 'manual') {
+  return escrever((b) => {
+    const s = lerSessao()
+    if (!s || s.bloqueada) return false
+    gravarSessao({ ...s, bloqueada: true })
+    auditar(b, {
+      usuarioId: s.usuarioId,
+      acao: 'sessao.bloquear',
+      entidade: 'sessao',
+      descricao: motivo === 'inatividade' ? 'Tela bloqueada por inatividade' : 'Bloqueou a tela',
+    })
+    return true
+  })
+}
+
+/** Desbloqueia com a senha da MESMA conta: garante que quem continua é quem entrou. */
+export function desbloquearSessao(senha: string) {
+  return escrever((b) => {
+    const s = lerSessao()
+    const u = s ? b.usuarios.find((x) => x.id === s.usuarioId && x.ativo) : undefined
+    if (!s || !u) throw new ErroDeAcesso('Sessão expirada. Entre novamente.')
+    if (SENHAS_DEMO[u.id] !== senha) {
+      auditar(b, { usuarioId: u.id, ubsId: u.ubsId, acao: 'sessao.senha_incorreta', entidade: 'sessao', descricao: 'Senha incorreta ao desbloquear a tela' })
+      throw new ErroDeNegocio(`Senha incorreta. Se você não é ${u.nome}, saia e entre com a sua conta.`)
+    }
+    gravarSessao({ ...s, bloqueada: false })
+    auditar(b, { usuarioId: u.id, ubsId: u.ubsId, acao: 'sessao.desbloquear', entidade: 'sessao', descricao: 'Desbloqueou a tela com a senha' })
     return true
   })
 }
 
 export function obterSessao(): Promise<Sessao | null> {
   return responder((b) => {
-    const id = idSessao()
-    const usuario = id ? b.usuarios.find((u) => u.id === id && u.ativo) : undefined
-    if (!usuario) return null
+    const s = lerSessao()
+    const usuario = s ? b.usuarios.find((u) => u.id === s.usuarioId && u.ativo) : undefined
+    if (!s || !usuario) return null
     const ubs = b.ubs.find((u) => u.id === usuario.ubsId)
     return {
       usuario,
       ubs,
       territorio: b.territorios.find((t) => t.id === ubs?.territorioId),
       microarea: b.microareas.find((m) => m.id === usuario.microareaId),
+      desde: s.desde,
+      bloqueada: Boolean(s.bloqueada),
     }
   })
 }
@@ -413,6 +480,14 @@ export function listarCasos(filtro: { status?: StatusCaso | 'ativos'; agravo?: A
   })
 }
 
+/** Quem abriu ou registrou algo no caso (vem da auditoria). */
+export interface AcessoCaso {
+  data: string
+  usuarioNome: string
+  perfil?: Usuario['perfil']
+  descricao: string
+}
+
 export interface CasoDetalhe extends CasoResumo {
   pessoaCompleta: Pessoa
   testagem: Testagem
@@ -420,15 +495,38 @@ export interface CasoDetalhe extends CasoResumo {
   tarefas: TarefaBuscaAtiva[]
   respostaSorologica?: ReturnType<typeof avaliarRespostaSorologica>
   nomes: Record<string, string>
+  /** Últimos acessos e registros no caso, do mais recente para o mais antigo. */
+  acessos: AcessoCaso[]
 }
 
+/** Abrir o mesmo caso de novo em menos de 10 min não gera outro registro de acesso (não polui a auditoria). */
+const JANELA_ACESSO_MS = 10 * 60 * 1000
+
 export function obterCaso(id: string): Promise<CasoDetalhe> {
-  return responder((b) => {
+  return escrever((b) => {
     const u = exigir(b, 'caso.ver')
     const caso = b.casos.find((c) => c.id === id && c.ubsId === u.ubsId)
     if (!caso) throw new ErroDeNegocio('Caso não encontrado nesta UBS.')
     const pessoa = b.pessoas.find((p) => p.id === caso.pessoaId)!
+    const agora = Date.parse(agoraISO())
+    const acessouHaPouco = b.auditoria.some(
+      (e) => e.acao === 'caso.visualizar' && e.entidadeId === id && e.usuarioId === u.id && agora - Date.parse(e.data) < JANELA_ACESSO_MS,
+    )
+    if (!acessouHaPouco)
+      auditar(b, { usuarioId: u.id, ubsId: u.ubsId, acao: 'caso.visualizar', entidade: 'caso', entidadeId: id, descricao: `Abriu a evolução clínica (${AGRAVO_ROTULO[caso.agravo]})` })
+    const usuarios = new Map(b.usuarios.map((x) => [x.id, x]))
+    const acessos: AcessoCaso[] = b.auditoria
+      .filter((e) => e.entidade === 'caso' && e.entidadeId === id)
+      .slice(-12)
+      .reverse()
+      .map((e) => ({
+        data: e.data,
+        usuarioNome: usuarios.get(e.usuarioId)?.nome ?? 'Usuário removido',
+        perfil: usuarios.get(e.usuarioId)?.perfil,
+        descricao: e.descricao,
+      }))
     return {
+      acessos,
       ...resumoCaso(b, caso, pessoa),
       pessoaCompleta: pessoa,
       testagem: b.testagens.find((t) => t.id === caso.testagemId)!,

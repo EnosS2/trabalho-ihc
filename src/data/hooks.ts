@@ -17,14 +17,29 @@ function useEscrita<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>) {
 export const useSessao = () => useQuery({ queryKey: ['sessao'], queryFn: api.obterSessao, staleTime: Infinity })
 export const useUsuariosDemo = () => useQuery({ queryKey: ['usuarios-demo'], queryFn: api.listarUsuariosDemo })
 export const useAcessosDemo = () => useQuery({ queryKey: ['acessos-demo'], queryFn: api.listarAcessosDemo })
-export function useEntrar() {
-  return useTrocaDeSessao(api.entrar)
-}
 export function useEntrarComCredenciais() {
   return useTrocaDeSessao(api.entrarComCredenciais)
 }
 export function useSair() {
   return useTrocaDeSessao(api.sair)
+}
+/**
+ * Bloquear e desbloquear não apagam o cache (diferente de entrar/sair): a tela que estava aberta continua
+ * por baixo do bloqueio e volta igual. Ao desbloquear, tudo é recarregado.
+ */
+export function useBloquearSessao() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: api.bloquearSessao,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['sessao'] }),
+  })
+}
+export function useDesbloquearSessao() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: api.desbloquearSessao,
+    onSuccess: () => qc.invalidateQueries(),
+  })
 }
 function useTrocaDeSessao<TVars>(fn: (vars: TVars) => Promise<unknown>) {
   const qc = useQueryClient()

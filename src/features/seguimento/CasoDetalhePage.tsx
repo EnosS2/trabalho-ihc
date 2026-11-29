@@ -1,7 +1,9 @@
-import { ClipboardCopy, MessageSquarePlus, Plus, RotateCcw, Undo2, UserPlus, XCircle } from 'lucide-react'
+import { ClipboardCopy, Eye, EyeOff, MessageSquarePlus, Plus, RotateCcw, Undo2, UserPlus, XCircle } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
-import { usePode } from '@/app/sessao'
+import { usePode, useSessaoAtiva } from '@/app/sessao'
+import { perfilELotacao } from '@/app/layout/Identidade'
+import { GraficoBarras } from '@/components/graficos/GraficoBarras'
 import { ICONE } from '@/components/icones'
 import { AgravoBadge, Badge, GestanteBadge, PrazoBadge } from '@/components/ui/Badge'
 import { Button, LinkButton } from '@/components/ui/Button'
@@ -17,6 +19,7 @@ import { useAcaoCaso, useCaso, useDesfazerRegistroCaso, useMarcarEnviada } from 
 import { formatarCns, formatarCpf } from '@/domain/rules/documentos'
 import { nomeDeExibicao } from '@/domain/rules/pessoa'
 import {
+  curvaSorologica,
   descreverRegistro,
   etapasDoCaso,
   motivoParaNaoDesfazer,
@@ -31,12 +34,13 @@ import {
   DESFECHO_ROTULO,
   DESTINO_ROTULO,
   ESCOLARIDADE_ROTULO,
+  PERFIL_ROTULO,
   RACA_ROTULO,
   RESULTADO_TENTATIVA_ROTULO,
   SEXO_ROTULO,
 } from '@/domain/rotulos'
 import type { TipoDesfecho } from '@/domain/types'
-import { agoraISO, formatarData, formatarDataHora, hojeISO } from '@/lib/datas'
+import { agoraISO, formatarData, formatarDataHora, hojeISO, tempoRelativo } from '@/lib/datas'
 import { plural } from '@/lib/texto'
 import { ICONE_PENDENCIA } from './componentes'
 
@@ -497,6 +501,92 @@ function CartaoNotificacao({ d }: { d: CasoDetalhe }) {
   )
 }
 
+/** Título do VDRL a partir do número de diluições (0 = não reagente). */
+const tituloDeDiluicoes = (v: number) => (v <= 0 ? 'NR' : `1:${2 ** (v - 1)}`)
+
+/**
+ * Evolução sorológica (sífilis): o título do VDRL em cada exame, em diluições. A linha de meta marca
+ * 2 diluições abaixo do título inicial (resposta adequada, PCDT IST). Tem alternativa em tabela.
+ */
+function EvolucaoSorologica({ d }: { d: CasoDetalhe }) {
+  const curva = curvaSorologica(d.caso)
+  if (curva.length === 0) return null
+  const inicial = curva[0].diluicoes
+  return (
+    <div className="mb-6 border-b border-border pb-6">
+      <GraficoBarras
+        titulo="Titulação do VDRL ao longo do tempo (quanto mais baixa, melhor)"
+        dados={curva.map((p) => ({ rotulo: formatarData(p.data), valor: p.diluicoes, detalhe: p.resultado }))}
+        formatar={tituloDeDiluicoes}
+        referencia={d.caso.tratamento?.iniciadoEm && inicial > 2 ? { valor: inicial - 2, rotulo: `Meta: ${tituloDeDiluicoes(inicial - 2)} ou menos` } : undefined}
+        altura={200}
+        dominioMax={Math.max(...curva.map((p) => p.diluicoes), 3)}
+      />
+      {d.respostaSorologica && (
+        <p className="mt-2 text-sm">
+          <span className="font-bold">Leitura: </span>
+          {d.respostaSorologica === 'adequada'
+            ? 'queda de 2 diluições ou mais desde o início, resposta adequada ao tratamento.'
+            : d.respostaSorologica === 'atencao'
+              ? 'o título subiu ou não caiu em 6 meses: investigar falha de tratamento ou reinfecção.'
+              : 'ainda sem exames suficientes para avaliar a resposta ao tratamento.'}
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** Quem pode ver a evolução clínica deste caso, como cada perfil a vê, e quem já a abriu (auditoria). */
+function QuemVe({ d }: { d: CasoDetalhe }) {
+  const sessao = useSessaoAtiva()
+  const ubs = sessao.ubs?.nome ?? 'UBS'
+  const visoes: { perfil: string; ve: boolean; como: string }[] = [
+    { perfil: `Executor(a) e responsável técnica da ${ubs}`, ve: true, como: 'Evolução completa, com exames, doses e anotações. Podem registrar e desfazer.' },
+    { perfil: 'Agente comunitário de saúde', ve: false, como: 'Só que a pessoa precisa voltar à UBS, com endereço e telefone. Sem diagnóstico.' },
+    { perfil: 'Gestão APS / Vigilância', ve: false, como: 'Só números agregados, nos indicadores. Sem nome.' },
+    { perfil: 'Administração do sistema', ve: false, como: 'Nada do caso. Vê apenas a trilha de auditoria.' },
+  ]
+  return (
+    <Card aria-labelledby="t-quem">
+      <CardHeader id="t-quem" titulo="Quem vê esta evolução" icone={<Eye className="size-5" aria-hidden />} nivel={2} />
+      <CardBody className="flex flex-col gap-4 text-sm">
+        <p className="rounded-lg bg-primary-soft p-3 text-primary-soft-fg">
+          Você está vendo como <span className="font-bold">{sessao.usuario.nome}</span>, {perfilELotacao(sessao)}. Esta abertura ficou
+          registrada na auditoria.
+        </p>
+        <ul className="flex flex-col gap-2">
+          {visoes.map((v) => (
+            <li key={v.perfil} className="flex gap-2">
+              {v.ve ? <Eye className="mt-0.5 size-4 shrink-0 text-success" aria-hidden /> : <EyeOff className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />}
+              <span>
+                <span className="font-bold">{v.perfil}</span>
+                <span className="sr-only">{v.ve ? ': vê a evolução clínica.' : ': não vê a evolução clínica.'}</span>
+                <span className="block text-muted">{v.como}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <div className="border-t border-border pt-3">
+          <h3 className="mb-2 font-bold">Acessos e registros recentes</h3>
+          <ul className="flex flex-col divide-y divide-border">
+            {d.acessos.map((a, i) => (
+              <li key={`${a.data}-${i}`} className="py-2">
+                <p>
+                  <span className="font-bold">{a.usuarioNome}</span>
+                  {a.perfil && <span className="text-muted">, {PERFIL_ROTULO[a.perfil]}</span>}
+                </p>
+                <p className="text-muted">
+                  {a.descricao}, <time dateTime={a.data}>{tempoRelativo(a.data)}</time>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </CardBody>
+    </Card>
+  )
+}
+
 /**
  * Itens do histórico. Registros que podem ser desfeitos agora (do mais recente para trás) ganham um
  * "Desfazer" discreto: é assim que se corrige uma data ou um registro feito por engano.
@@ -756,8 +846,14 @@ export default function CasoDetalhePage() {
           )}
 
           <Card aria-labelledby="t-hist">
-            <CardHeader id="t-hist" titulo="Histórico do caso" icone={<ICONE.atividade className="size-5" aria-hidden />} />
+            <CardHeader
+              id="t-hist"
+              titulo="Evolução clínica"
+              icone={<ICONE.atividade className="size-5" aria-hidden />}
+              descricao="Tudo o que aconteceu no cuidado, do registro mais recente para o mais antigo."
+            />
             <CardBody>
+              <EvolucaoSorologica d={data} />
               <LinhaDoTempo itens={linhaDoTempo(data, podeEditar ? botaoDesfazer : undefined)} />
             </CardBody>
           </Card>
@@ -765,6 +861,7 @@ export default function CasoDetalhePage() {
 
         <div className="flex flex-col gap-6">
           <CartaoNotificacao d={data} />
+          <QuemVe d={data} />
           {data.tarefas.length > 0 && (
             <Card aria-labelledby="t-busca">
               <CardHeader id="t-busca" titulo="Busca ativa" icone={<ICONE.buscaAtiva className="size-5" aria-hidden />} nivel={2} />

@@ -71,7 +71,7 @@ export function SinoAlertas() {
     <Suspenso
       rotulo={rotulo}
       classeGatilho="relative size-11 justify-center px-0"
-      classePainel="max-sm:fixed max-sm:inset-x-4 max-sm:top-[4.5rem] max-sm:mt-0 max-sm:w-auto"
+      classePainel="max-sm:fixed max-sm:inset-x-4 max-sm:top-[6.25rem] max-sm:mt-0 max-sm:w-auto"
       gatilho={
         <>
           <ICONE.alertas className="size-6" aria-hidden />

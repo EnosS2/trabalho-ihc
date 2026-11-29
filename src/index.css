@@ -333,3 +333,10 @@ html.tema-em-transicao *::after {
 dialog::backdrop {
   background: rgb(8 18 26 / 0.55);
 }
+
+/* O campo de senha tem botão próprio de mostrar/ocultar (InputSenha): esconde o olho nativo do Edge,
+   que aparecia duplicado ao lado do nosso. */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}
