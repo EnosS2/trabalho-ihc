@@ -213,7 +213,6 @@ export default function EstoquePage() {
     <>
       <PageHeader
         titulo="Estoque de testes rápidos"
-        descricao="Saldo por lote em tempo real. Cada teste registrado baixa automaticamente o kit usado (FEFO)."
         acoes={podeGerir && <Button icone={PackagePlus} onClick={() => setEntradaAberta(true)}>Registrar entrada</Button>}
       />
       {isLoading && <Carregando />}
@@ -241,7 +240,7 @@ export default function EstoquePage() {
                       <h2 id="t-alertas" className="mb-2 text-xl font-bold">
                         {plural(data.alertas.length, 'alerta')}
                       </h2>
-                      <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
+                      <ul className="flex flex-col divide-y divide-border border-y border-border">
                         {data.alertas.map((a) => {
                           const grave = a.severidade === 'alta'
                           const Icone = grave ? ICONE.erro : ICONE.atencao
@@ -267,7 +266,7 @@ export default function EstoquePage() {
                     <h2 id="t-saldo" className="mb-2 text-xl font-bold">
                       Saldo por teste
                     </h2>
-                    <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
+                    <ul className="flex flex-col divide-y divide-border border-y border-border">
                       {data.resumo.map((r) => {
                         const tom = r.saldo === 0 ? 'perigo' : r.saldo < r.minimo ? 'atencao' : 'sucesso'
                         return (
@@ -286,7 +285,7 @@ export default function EstoquePage() {
                               </p>
                             </div>
                             <div className="text-sm">
-                              <p className="text-muted">Cobertura</p>
+                              <p className="text-muted">Estoque dura</p>
                               <p className="font-bold tabular">{r.coberturaDias === null ? 'Sem consumo' : plural(r.coberturaDias, 'dia')}</p>
                             </div>
                             <div className="text-sm">

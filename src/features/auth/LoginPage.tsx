@@ -158,7 +158,7 @@ export default function LoginPage() {
               Acessos de demonstração
             </h2>
             <p className="mb-4 text-sm text-muted">
-              Cada perfil vê uma interface e um nível de acesso diferentes. Escolha um para preencher o formulário.
+              Escolha um para preencher o formulário.
             </p>
             {acessos.isLoading && <Carregando texto="Carregando acessos…" />}
             <ul className="flex flex-col gap-2">

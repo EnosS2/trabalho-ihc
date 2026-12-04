@@ -1,5 +1,6 @@
 import { Loader2, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 import { ICONE } from '@/components/icones'
 import { cn } from '@/lib/cn'
 import type { Tom } from './Badge'
@@ -40,15 +41,25 @@ export function EstadoVazio({
   )
 }
 
-export function EstadoErro({ erro, tentarNovamente }: { erro: unknown; tentarNovamente?: () => void }) {
+/** Erro ao carregar. `saidas`: para onde ir dali (ex.: voltar à lista), para a tela não virar beco sem saída. */
+export function EstadoErro({ erro, tentarNovamente, saidas }: { erro: unknown; tentarNovamente?: () => void; saidas?: { rotulo: string; para: string }[] }) {
   const msg = erro instanceof Error ? erro.message : 'Não foi possível carregar os dados.'
   return (
     <Aviso tom="perigo" titulo="Algo deu errado">
       <p>{msg}</p>
-      {tentarNovamente && (
-        <button type="button" onClick={tentarNovamente} className="mt-2 font-bold underline">
-          Tentar novamente
-        </button>
+      {(tentarNovamente || saidas?.length) && (
+        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+          {tentarNovamente && (
+            <button type="button" onClick={tentarNovamente} className="font-bold underline">
+              Tentar novamente
+            </button>
+          )}
+          {saidas?.map((s) => (
+            <Link key={s.para} to={s.para} className="font-bold underline">
+              {s.rotulo}
+            </Link>
+          ))}
+        </p>
       )}
     </Aviso>
   )

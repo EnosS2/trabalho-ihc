@@ -2,7 +2,6 @@ import { Download } from 'lucide-react'
 import { useMemo } from 'react'
 import { useEstadoNaUrl } from '@/lib/estadoNaUrl'
 import { usePode } from '@/app/sessao'
-import { ICONE } from '@/components/icones'
 import { GraficoBarras } from '@/components/graficos/GraficoBarras'
 import { AgravoBadge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -121,7 +120,7 @@ export default function IndicadoresPage() {
     <>
       <PageHeader
         titulo="Indicadores"
-        descricao={rede ? 'Rede municipal por coordenadoria e UBS. Dados agregados, sem identificação.' : 'Indicadores da sua UBS.'}
+        descricao={rede ? 'Dados agregados, sem identificação.' : undefined}
         acoes={rede && <Button variante="secundario" icone={Download} onClick={exportar} disabled={!data}>Exportar CSV</Button>}
       />
       <Card className="mb-6">
@@ -185,7 +184,7 @@ export default function IndicadoresPage() {
 
           <div className="grid gap-6 xl:grid-cols-2">
             <Card aria-labelledby="t-cascata">
-              <CardHeader id="t-cascata" titulo="Cascata do cuidado" descricao="Do teste rápido ao tratamento e à notificação. Meta de referência: 80%." icone={<ICONE.seguimento className="size-5" aria-hidden />} />
+              <CardHeader id="t-cascata" titulo="Cascata do cuidado" descricao="Meta de referência: 80%." />
               <CardBody><Cascata i={data.geral} /></CardBody>
             </Card>
             <Card>
@@ -210,8 +209,7 @@ export default function IndicadoresPage() {
               <CardHeader
                 id="t-comp"
                 titulo="Comparação entre UBS"
-                descricao="A linha vertical marca o valor da seleção inteira. Diferenças entre territórios apontam onde agir."
-                icone={<ICONE.indicadores className="size-5" aria-hidden />}
+                descricao="A linha vertical marca o valor da seleção inteira."
                 acoes={
                   <Field label="Indicador" className="w-72">
                     <Select value={metrica} onChange={(e) => setMetrica(e.target.value as Metrica)}>
@@ -235,7 +233,7 @@ export default function IndicadoresPage() {
 
           {rede && data.porTerritorio.length > 1 && (
             <Card aria-labelledby="t-terr">
-              <CardHeader id="t-terr" titulo="Por coordenadoria de saúde" icone={<ICONE.painel className="size-5" aria-hidden />} />
+              <CardHeader id="t-terr" titulo="Por coordenadoria de saúde" />
               <CardBody>
                 <div className="relative overflow-x-auto">
                   <table className="w-full min-w-[44rem] text-sm">

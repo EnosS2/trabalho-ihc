@@ -3,7 +3,6 @@ import { useEffect } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import { useSessaoAtiva } from '@/app/sessao'
-import { ICONE } from '@/components/icones'
 import { Button } from '@/components/ui/Button'
 import { Aviso } from '@/components/ui/Feedback'
 import { Checkbox, Field, GrupoCampos, Input, InputData, Select } from '@/components/ui/Form'
@@ -44,15 +43,23 @@ const esquema = z
       .string()
       .optional()
       .refine((v) => !v || [10, 11].includes(digitos(v).length), 'Telefone com DDD: 10 ou 11 dígitos.'),
-    logradouro: z.string().trim().min(1, 'Informe o logradouro.'),
-    numero: z.string().trim().min(1, 'Informe o número (ou "s/n").'),
-    bairro: z.string().trim().min(1, 'Informe o bairro.'),
+    situacaoDeRua: z.boolean(),
+    pontoReferencia: z.string().optional(),
+    logradouro: z.string().trim(),
+    numero: z.string().trim(),
+    bairro: z.string().trim(),
     complemento: z.string().optional(),
     microareaId: z.string().optional(),
     gestante: z.boolean(),
     dum: z.string().optional(),
   })
   .superRefine((v, ctx) => {
+    // Pessoa em situação de rua não precisa informar endereço (Portaria GM/MS nº 940/2011).
+    if (!v.situacaoDeRua) {
+      if (!v.logradouro) ctx.addIssue({ code: 'custom', path: ['logradouro'], message: 'Informe o logradouro.' })
+      if (!v.numero) ctx.addIssue({ code: 'custom', path: ['numero'], message: 'Informe o número (ou "s/n").' })
+      if (!v.bairro) ctx.addIssue({ code: 'custom', path: ['bairro'], message: 'Informe o bairro.' })
+    }
     if (v.gestante && v.sexo !== 'F') {
       ctx.addIssue({ code: 'custom', path: ['gestante'], message: 'Gestação só pode ser marcada para sexo feminino.' })
     }
@@ -77,6 +84,8 @@ function paraValores(p?: Pessoa): Valores {
     racaCor: p?.racaCor ?? '',
     escolaridade: p?.escolaridade ?? '',
     telefone: p?.telefone ?? '',
+    situacaoDeRua: p?.situacaoDeRua ?? false,
+    pontoReferencia: p?.pontoReferencia ?? '',
     logradouro: p?.endereco.logradouro ?? '',
     numero: p?.endereco.numero ?? '',
     bairro: p?.endereco.bairro ?? '',
@@ -99,7 +108,11 @@ export function paraPessoaInput(v: Valores): PessoaInput {
     racaCor: v.racaCor as RacaCor,
     escolaridade: v.escolaridade as Escolaridade,
     telefone: v.telefone ? digitos(v.telefone) : undefined,
-    endereco: { logradouro: v.logradouro, numero: v.numero, bairro: v.bairro, complemento: v.complemento || undefined },
+    endereco: v.situacaoDeRua
+      ? { logradouro: '', numero: '', bairro: '' }
+      : { logradouro: v.logradouro, numero: v.numero, bairro: v.bairro, complemento: v.complemento || undefined },
+    situacaoDeRua: v.situacaoDeRua || undefined,
+    pontoReferencia: v.situacaoDeRua ? v.pontoReferencia?.trim() || undefined : undefined,
     microareaId: v.microareaId || undefined,
     gestante: v.gestante,
     dum: v.gestante ? v.dum || undefined : undefined,
@@ -139,6 +152,7 @@ export function PessoaFormulario({
   useEffect(() => aoMudarAlteracoes?.(isDirty), [isDirty, aoMudarAlteracoes])
   const sexo = useWatch({ control, name: 'sexo' })
   const gestante = useWatch({ control, name: 'gestante' })
+  const situacaoDeRua = useWatch({ control, name: 'situacaoDeRua' })
   const qtdErros = Object.keys(errors).length
 
 
@@ -226,27 +240,37 @@ export function PessoaFormulario({
             ))}
           </Select>
         </Field>
-        <Field label="Logradouro" obrigatorio erro={errors.logradouro?.message} className="sm:col-span-2">
-          <Input autoComplete="off" {...register('logradouro')} />
-        </Field>
-        <Field label="Número" obrigatorio erro={errors.numero?.message}>
-          <Input autoComplete="off" {...register('numero')} />
-        </Field>
-        <Field label="Complemento">
-          <Input autoComplete="off" {...register('complemento')} />
-        </Field>
-        <Field label="Bairro" obrigatorio erro={errors.bairro?.message} className="sm:col-span-2">
-          <Input autoComplete="off" {...register('bairro')} />
-        </Field>
+        <Checkbox
+          label="Pessoa em situação de rua"
+          descricao="Dispensa o endereço."
+          className="sm:col-span-2"
+          {...register('situacaoDeRua')}
+        />
+        {situacaoDeRua ? (
+          <Field label="Onde costuma ficar" dica="Praça, marquise, abrigo. Ajuda na busca ativa." className="sm:col-span-2">
+            <Input autoComplete="off" {...register('pontoReferencia')} />
+          </Field>
+        ) : (
+          <>
+            <Field label="Logradouro" obrigatorio erro={errors.logradouro?.message} className="sm:col-span-2">
+              <Input autoComplete="off" {...register('logradouro')} />
+            </Field>
+            <Field label="Número" obrigatorio erro={errors.numero?.message}>
+              <Input autoComplete="off" {...register('numero')} />
+            </Field>
+            <Field label="Complemento">
+              <Input autoComplete="off" {...register('complemento')} />
+            </Field>
+            <Field label="Bairro" obrigatorio erro={errors.bairro?.message} className="sm:col-span-2">
+              <Input autoComplete="off" {...register('bairro')} />
+            </Field>
+          </>
+        )}
       </GrupoCampos>
 
       {sexo === 'F' && (
         <GrupoCampos
-          legenda={
-            <span className="inline-flex items-center gap-2">
-              <ICONE.gestante className="size-5 text-accent" aria-hidden /> Gestação
-            </span>
-          }
+          legenda="Gestação"
         >
           <Checkbox
             label="Gestante"

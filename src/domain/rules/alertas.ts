@@ -88,3 +88,20 @@ export function montarAlertas(f: FontesAlertas): Alerta[] {
   // sort é estável: mantém a ordem do trabalho dentro de cada gravidade.
   return alertas.sort((a, b) => Number(b.grave) - Number(a.grave))
 }
+
+/**
+ * Assinatura do alerta como foi visto: muda quando o conteúdo muda (ex.: de 6 para 7 pendências
+ * vencidas), e aí o alerta volta a aparecer mesmo depois de limpo.
+ */
+export function assinaturaAlerta(a: Pick<Alerta, 'id' | 'texto' | 'detalhe'>): string {
+  return `${a.id}|${a.texto}|${a.detalhe ?? ''}`
+}
+
+/** Separa os alertas novos dos já limpos pela pessoa ("Limpar" no sino). */
+export function separarVistos(alertas: Alerta[], vistos: readonly string[]): { novos: Alerta[]; jaVistos: Alerta[] } {
+  const conjunto = new Set(vistos)
+  return {
+    novos: alertas.filter((a) => !conjunto.has(assinaturaAlerta(a))),
+    jaVistos: alertas.filter((a) => conjunto.has(assinaturaAlerta(a))),
+  }
+}

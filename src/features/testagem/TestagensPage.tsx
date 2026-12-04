@@ -11,22 +11,36 @@ import { Checkbox, Field, Input, InputData, Select } from '@/components/ui/Form'
 import { PageHeader } from '@/components/ui/Layout'
 import type { TestagemResumo } from '@/data/api'
 import { useTestagens } from '@/data/hooks'
-import { AGRAVO_ROTULO, AGRAVOS, CONCLUSAO_ROTULO, MOTIVO_ROTULO } from '@/domain/rotulos'
+import { AGRAVO_ROTULO, AGRAVO_SIGLA, AGRAVOS, CONCLUSAO_ROTULO, MOTIVO_ROTULO } from '@/domain/rotulos'
 import type { Agravo, ConclusaoAgravo } from '@/domain/types'
 import { formatarData, hojeISO, somarDias } from '@/lib/datas'
 import { plural } from '@/lib/texto'
 import { useBooleanoNaUrl, useEstadoNaUrl } from '@/lib/estadoNaUrl'
 
-/** Resultado por agravo, por extenso: sigla do agravo (signo do sistema) + conclusão com cor e texto. */
+/**
+ * Resultado por agravo. Só o que pede atenção (reagente, discordante, inválido, incompleto) ganha selo;
+ * os não reagentes, que são a maioria, vão numa linha de texto, para os selos não dominarem a lista.
+ */
 export function ResultadosResumo({ t }: { t: TestagemResumo['testagem'] }) {
+  const atencao = t.interpretacoes.filter((i) => i.conclusao !== 'nao_reagente')
+  const naoReagentes = t.interpretacoes.filter((i) => i.conclusao === 'nao_reagente')
   return (
-    <span className="flex flex-wrap gap-x-3 gap-y-1">
-      {t.interpretacoes.map((i) => (
-        <span key={i.agravo} className="inline-flex items-center gap-1">
-          <AgravoBadge agravo={i.agravo} />
-          <Badge tom={TOM_CONCLUSAO[i.conclusao]}>{CONCLUSAO_ROTULO[i.conclusao]}</Badge>
+    <span className="flex flex-col gap-1">
+      {atencao.length > 0 && (
+        <span className="flex flex-wrap gap-x-3 gap-y-1">
+          {atencao.map((i) => (
+            <span key={i.agravo} className="inline-flex items-center gap-1">
+              <AgravoBadge agravo={i.agravo} />
+              <Badge tom={TOM_CONCLUSAO[i.conclusao]}>{CONCLUSAO_ROTULO[i.conclusao]}</Badge>
+            </span>
+          ))}
         </span>
-      ))}
+      )}
+      {naoReagentes.length > 0 && (
+        <span className="text-sm text-muted">
+          {CONCLUSAO_ROTULO.nao_reagente}: {naoReagentes.map((i) => AGRAVO_SIGLA[i.agravo]).join(', ')}
+        </span>
+      )}
     </span>
   )
 }
@@ -58,7 +72,6 @@ export default function TestagensPage() {
     <>
       <PageHeader
         titulo="Testagens"
-        descricao="Histórico de testes rápidos realizados na UBS."
         acoes={
           podeRegistrar && (
             <LinkButton to="/testagem/nova" icone={ICONE.novaTestagem}>
@@ -110,6 +123,7 @@ export default function TestagensPage() {
               legenda="Testagens realizadas"
               linhas={data.slice(0, 200)}
               chave={(l) => l.testagem.id}
+              destino={(l) => `/testagens/${l.testagem.id}`}
               principal={(l) => (
                 <Link to={`/testagens/${l.testagem.id}`} className="font-bold text-primary hover:underline">
                   {l.pessoaNome}

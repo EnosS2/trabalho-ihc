@@ -59,9 +59,9 @@ export function AlternarTema() {
       })
   }
 
-  // Ícones empilhados: o que sai gira e encolhe, o que entra gira e cresce (com leve efeito de mola).
+  // Ícones empilhados: o que sai gira e encolhe, o que entra gira e cresce (desacelerando, sem rebote).
   const icone =
-    'absolute size-5 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none'
+    'absolute size-5 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none'
   return (
     <button
       ref={botao}

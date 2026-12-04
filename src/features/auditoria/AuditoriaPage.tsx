@@ -36,7 +36,6 @@ export default function AuditoriaPage() {
     <>
       <PageHeader
         titulo="Auditoria"
-        descricao={usuario.perfil === 'admin' ? 'Trilha de todas as ações no sistema.' : 'Trilha de ações realizadas na sua UBS.'}
       />
       <Aviso tom="info" className="mb-6" icone={ICONE.auditoria} titulo="Rastreabilidade (LGPD)">
         Toda criação, alteração e visualização de dados pessoais fica registrada com autor, data e hora. Os registros não

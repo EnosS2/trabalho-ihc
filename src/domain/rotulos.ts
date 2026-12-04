@@ -31,7 +31,7 @@ export const PERFIL_CURTO: Record<Perfil, string> = {
 /** Siglas: doenças não têm pictograma universal; a sigla é o signo que o profissional já usa. */
 export const AGRAVO_SIGLA: Record<Agravo, string> = {
   hiv: 'HIV',
-  sifilis: 'SIF',
+  sifilis: 'Sífilis',
   hepatite_b: 'HBV',
   hepatite_c: 'HCV',
 }

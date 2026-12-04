@@ -14,7 +14,6 @@ import { AGRAVO_ROTULO, AGRAVOS, STATUS_CASO_CURTO, STATUS_CASO_ORDEM, STATUS_CA
 import { etapasDoCaso } from '@/domain/rules/seguimento'
 import type { Agravo, StatusCaso } from '@/domain/types'
 import { formatarData } from '@/lib/datas'
-import { cn } from '@/lib/cn'
 import { plural } from '@/lib/texto'
 import { useBooleanoNaUrl, useEstadoNaUrl } from '@/lib/estadoNaUrl'
 import { nomeDeExibicao } from '@/domain/rules/pessoa'
@@ -22,19 +21,10 @@ import { ProximaAcao } from './componentes'
 
 function CartaoCaso({ r }: { r: CasoResumo }) {
   return (
-    <Link
-      to={`/seguimento/${r.caso.id}`}
-      className={cn(
-        'flex flex-col gap-2 rounded-md border bg-surface p-3 transition-colors hover:border-primary',
-        r.proxima?.vencida ? 'border-danger/60 border-l-4' : 'border-border',
-      )}
-    >
-      <span className="flex items-start justify-between gap-2">
-        <span className="flex flex-wrap items-center gap-1.5">
-          <AgravoBadge agravo={r.caso.agravo} />
-          {r.caso.gestante && <GestanteBadge />}
-        </span>
-        <FitaCompacta {...etapasDoCaso(r.caso.agravo, r.status)} vencida={r.proxima?.vencida} semRotulo />
+    <Link to={`/seguimento/${r.caso.id}`} className="flex flex-col gap-2 rounded-md border border-border bg-surface p-3 transition-colors hover:border-primary">
+      <span className="flex flex-wrap items-center gap-1.5">
+        <AgravoBadge agravo={r.caso.agravo} />
+        {r.caso.gestante && <GestanteBadge />}
       </span>
       <span className="font-bold leading-tight">{nomeDeExibicao(r.pessoa)}</span>
       {r.proxima ? (
@@ -64,11 +54,6 @@ export default function SeguimentoPage() {
     <>
       <PageHeader
         titulo="Seguimento de casos"
-        descricao={
-          visao === 'lista'
-            ? 'Cada caso reagente, do teste rápido ao desfecho, do mais urgente ao menos urgente.'
-            : 'Cada caso reagente, por etapa. Bordas vermelhas indicam prazo vencido.'
-        }
       />
       <Card className="mb-4">
         <CardBody className="grid gap-3 pt-5 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_auto]">
@@ -116,7 +101,7 @@ export default function SeguimentoPage() {
       )}
 
       {data && casos.length > 0 && visao === 'quadro' && (
-        <div className="-mx-4 relative overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+        <div className="relative -mx-4 overflow-x-auto px-4 pb-2 sm:-mx-1 sm:px-1">
           <ol className="grid auto-cols-[minmax(15rem,1fr)] grid-flow-col gap-4" aria-label="Quadro de casos por etapa">
             {colunas.map((s) => {
               const doStatus = casos.filter((c) => c.status === s)
@@ -151,6 +136,7 @@ export default function SeguimentoPage() {
               legenda="Casos em seguimento"
               linhas={casos}
               chave={(r) => r.caso.id}
+              destino={(r) => `/seguimento/${r.caso.id}`}
               principal={(r) => (
                 <Link to={`/seguimento/${r.caso.id}`} className="font-bold text-primary hover:underline">
                   {nomeDeExibicao(r.pessoa)}
@@ -177,9 +163,9 @@ export default function SeguimentoPage() {
                     </span>
                   ),
                 },
-                { chave: 'status', cabecalho: 'Etapa', celula: (r) => <FitaCompacta {...etapasDoCaso(r.caso.agravo, r.status as StatusCaso)} vencida={r.proxima?.vencida} /> },
+                { chave: 'status', cabecalho: 'Etapa', celula: (r) => <FitaCompacta {...etapasDoCaso(r.caso.agravo, r.status as StatusCaso)} /> },
                 { chave: 'prox', cabecalho: 'Próxima ação', celula: (r) => (r.proxima ? <span className="font-bold">{r.proxima.descricao}</span> : '—') },
-                { chave: 'prazo', cabecalho: 'Prazo', celula: (r) => (r.proxima ? <PrazoBadge prazo={r.proxima.prazo} diasRestantes={r.proxima.diasRestantes} /> : '—') },
+                { chave: 'prazo', cabecalho: 'Prazo', celula: (r) => (r.proxima ? <PrazoBadge prazo={r.proxima.prazo} diasRestantes={r.proxima.diasRestantes} comData /> : '—') },
                 { chave: 'aberto', cabecalho: 'Aberto em', celula: (r) => formatarData(r.caso.abertoEm), className: 'tabular', ocultarMobile: true },
               ]}
             />

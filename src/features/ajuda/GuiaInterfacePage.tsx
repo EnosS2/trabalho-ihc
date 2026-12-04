@@ -93,7 +93,7 @@ const TOKENS_COR: { grupo: string; itens: { nome: string; token: string; uso: st
     grupo: 'Agravos: paleta categórica Okabe-Ito (segura para daltonismo)',
     itens: [
       { nome: 'HIV', token: '--hiv-solid', uso: 'Selo HIV (texto em --hiv)' },
-      { nome: 'Sífilis', token: '--sif-solid', uso: 'Selo SIF (texto em --sif)' },
+      { nome: 'Sífilis', token: '--sif-solid', uso: 'Selo Sífilis (texto em --sif)' },
       { nome: 'Hepatite B', token: '--hbv-solid', uso: 'Selo HBV (texto em --hbv)' },
       { nome: 'Hepatite C', token: '--hcv-solid', uso: 'Selo HCV (texto em --hcv)' },
     ],
@@ -160,7 +160,7 @@ export default function GuiaInterfacePage() {
         </nav>
 
         <div className="flex min-w-0 flex-col gap-6">
-          <Secao id="perfis" titulo={SECOES[0].titulo} descricao="Cinco níveis hierárquicos, cada um com uma pessoa típica (nome e motivo de uso). O menu, as rotas, os botões e a API aplicam a mesma matriz.">
+          <Secao id="perfis" titulo={SECOES[0].titulo} descricao="Três níveis hierárquicos, cada um com uma pessoa típica (nome e motivo de uso). O menu, as rotas, os botões e a API aplicam a mesma matriz.">
             <ul className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {PERFIS.map((p) => (
                 <li key={p} className="flex flex-col gap-2 rounded-xl border border-border p-3">

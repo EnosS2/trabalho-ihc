@@ -104,10 +104,13 @@ Cada perfil entra num **painel próprio** com as tarefas do dia, sem telas que n
 - **O que é urgente, fácil de achar (aula de 09/11):**
   - **Sino de alertas** na barra superior, ao lado do menu do usuário, visível em qualquer tela. Junta as
     pendências vencidas e as do dia, as notificações a enviar, os alertas de estoque e a busca ativa, conforme
-    o perfil (gestão e admin não têm alertas, então não veem o sino). O número conta os alertas e fica vermelho
-    se algum é grave. Cada linha leva à tela que resolve o alerta. A regra que monta a lista é `montarAlertas`
-    (`src/domain/rules/alertas.ts`, com teste).
-  - **"Dar baixa" no próprio alerta** de lote vencido (sino, painel e estoque), para quem gerencia o estoque.
+    o perfil (admin não tem alertas, então não vê o sino; notificações só para quem pode enviá-las). O número
+    conta os alertas novos e fica vermelho se algum é grave. Cada linha leva à tela que resolve o alerta.
+    "Limpar" esconde os alertas já vistos (guardados por conta neste navegador); um alerta volta se mudar, por
+    exemplo de 6 para 7 pendências vencidas, e "Mostrar os já vistos" traz a lista de volta. É a fonte única de
+    alertas: o menu lateral não tem contadores e o painel não repete os alertas. A regra que monta a lista é
+    `montarAlertas`, e a que separa os já vistos é `separarVistos` (`src/domain/rules/alertas.ts`, com teste).
+  - **"Dar baixa" no próprio alerta** de lote vencido (sino e estoque), para quem gerencia o estoque.
     Leva ao Estoque com o diálogo de baixa já aberto e preenchido (vencimento, saldo do lote).
   - **Próxima ação em destaque:** nos cartões do Seguimento e no topo da página da pessoa, a próxima ação do
     caso fica numa caixa própria (o que fazer em negrito, prazo e data limite), com fundo vermelho se vencida
@@ -133,8 +136,18 @@ Cada perfil entra num **painel próprio** com as tarefas do dia, sem telas que n
   destacado com barra lateral. Diz "você está aqui" pela continuidade com a página. Ao navegar, a aba desliza
   até o item novo e acompanha a altura dele (300ms); com "reduzir animações" a troca é instantânea. Na gaveta
   mobile vira uma pílula da mesma cor. No modo escuro a barra lateral é um pouco mais clara que a página, para a aba aparecer.
-- **Âmbar não marca seleção nem contagem.** Contadores do menu são neutros; só o de pendências vencidas é vermelho
-  (urgência). O âmbar fica para atenção: gestante, medidor abaixo do mínimo, etapa em andamento na fita.
+- **Âmbar não marca seleção nem contagem.** O âmbar fica para atenção: gestante, medidor abaixo do mínimo,
+  etapa em andamento na fita.
+- **Pessoa em situação de rua:** no cadastro, a caixa "Pessoa em situação de rua" dispensa logradouro, número e
+  bairro (a Portaria GM/MS nº 940/2011 não exige endereço dessa população para o Cartão SUS) e pede, sem
+  obrigar, "Onde costuma ficar" (praça, marquise, abrigo). A busca ativa, a página da pessoa e a ficha copiada
+  mostram esse ponto de referência no lugar do endereço (`enderecoDeExibicao` em `src/domain/rules/pessoa.ts`).
+- **Revisão de excesso (04/12/2026):** cada fato aparece uma vez. Prazo vencido é dito só pelo selo do prazo, com
+  a data junto ("vencido há 9 dias (31/10)"), sem borda, fundo ou ícone vermelho repetindo; títulos de cartão sem
+  ícone decorativo; selo Gestante sem o ícone de bebê (a 14px parecia um rosto); em Testagens só reagente,
+  discordante e inválido ganham selo, e os não reagentes vão numa linha de texto; páginas sem subtítulo
+  explicativo; rodapé numa linha. Nas listas, a linha inteira abre o item (o link do nome segue para teclado e
+  leitor de tela). Equipe de saúde vê no painel só as pendências; números da UBS e gráfico ficam para a gestão.
 - Em telas ≥ 1024px a barra lateral fica fixa; abaixo disso vira gaveta modal (foco preso, Esc fecha).
 - Tabelas viram cartões com pares rótulo/valor em telas pequenas, sem rolagem horizontal.
 - Grades de indicadores passam de 1 para 2 e 4 colunas; o quadro de casos rola na horizontal.
@@ -212,13 +225,12 @@ acompanhado de rótulo em texto. O mapa fica em `src/components/icones.ts`.
 | Notificações | avião de papel (envio) | enviar à vigilância |
 | Indicadores | gráfico de barras | medir e comparar |
 | Auditoria | escudo | segurança e rastreabilidade |
-| Gestante | bebê | transmissão vertical |
 | Tratamento / dose | seringa | aplicação |
 | Confirmatório | tubos de ensaio | exame laboratorial |
 | Status | ✓ círculo, △ triângulo, relógio, ✕ círculo | concluído, atenção, aguardando, vencido |
-| Alertas | sino | o que é urgente (barra superior); sem texto visível por falta de espaço, mas com rótulo acessível ("Alertas: 7, 3 urgentes") e o número ao lado |
+| Alertas | sino | o que é urgente (barra superior); sem texto visível por falta de espaço, mas com rótulo acessível ("Alertas: 7 novos, 3 urgentes") e o número ao lado |
 
-**Agravos são representados por siglas** (HIV, SIF, HBV, HCV) em selos coloridos. Doenças não têm pictograma
+**Agravos são representados por siglas** (HIV, HBV, HCV; sífilis por extenso, "Sífilis", porque "SIF" não é sigla corrente) em selos coloridos. Doenças não têm pictograma
 universal, e a sigla é o signo que a equipe já usa no dia a dia.
 
 ## 7. Recursos de acessibilidade (meta: WCAG 2.2 AA)

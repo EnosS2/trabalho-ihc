@@ -4,7 +4,7 @@ import { ICONE } from '@/components/icones'
 import { AGRAVO_ROTULO, AGRAVO_SIGLA, STATUS_CASO_ROTULO } from '@/domain/rotulos'
 import type { Agravo, StatusCaso } from '@/domain/types'
 import { cn } from '@/lib/cn'
-import { descreverPrazo } from '@/lib/datas'
+import { descreverPrazo, formatarData } from '@/lib/datas'
 
 export type Tom = 'neutro' | 'primario' | 'sucesso' | 'atencao' | 'perigo' | 'info' | 'acento'
 
@@ -69,12 +69,9 @@ export function AgravoBadge({ agravo, completo = false }: { agravo: Agravo; comp
   )
 }
 
+/** Sem ícone: a 14px o bebê parecia um rosto sorridente; a palavra basta. */
 export function GestanteBadge() {
-  return (
-    <Badge tom="acento" icone={ICONE.gestante}>
-      Gestante
-    </Badge>
-  )
+  return <Badge tom="acento">Gestante</Badge>
 }
 
 const statusTom: Record<StatusCaso, { tom: Tom; icone: LucideIcon }> = {
@@ -95,9 +92,12 @@ export function StatusCasoBadge({ status, curto }: { status: StatusCaso; curto?:
   )
 }
 
-/** Prazo com três estados: ok (verde/✓), próximo (âmbar/△), vencido (vermelho/✕). */
-export function PrazoBadge({ prazo, diasRestantes }: { prazo: string; diasRestantes: number }) {
-  const texto = descreverPrazo(prazo)
+/**
+ * Prazo com três estados: ok (verde/✓), próximo (âmbar/△), vencido (vermelho/✕).
+ * `comData` junta a data ao texto ("vence em 4 dias (13/11)"), em vez de repeti-la ao lado.
+ */
+export function PrazoBadge({ prazo, diasRestantes, comData }: { prazo: string; diasRestantes: number; comData?: boolean }) {
+  const texto = comData && Math.abs(diasRestantes) > 1 ? `${descreverPrazo(prazo)} (${formatarData(prazo).slice(0, 5)})` : descreverPrazo(prazo)
   if (diasRestantes < 0)
     return (
       <Badge tom="perigo" icone={ICONE.erro}>

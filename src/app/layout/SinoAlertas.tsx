@@ -1,11 +1,12 @@
 import type { LucideIcon } from 'lucide-react'
 import { PackageMinus } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { useSessaoAtiva } from '@/app/sessao'
 import { ICONE } from '@/components/icones'
 import { LinkButton } from '@/components/ui/Button'
 import { useBuscaAtiva, useEstoque, usePainelUbs } from '@/data/hooks'
-import { montarAlertas, type CategoriaAlerta, type DestinoAlerta } from '@/domain/rules/alertas'
+import { assinaturaAlerta, montarAlertas, separarVistos, type Alerta, type CategoriaAlerta, type DestinoAlerta } from '@/domain/rules/alertas'
 import { pode } from '@/domain/permissoes'
 import { cn } from '@/lib/cn'
 import { plural } from '@/lib/texto'
@@ -44,28 +45,53 @@ function useAlertas() {
   const alertas = montarAlertas({
     pendencias: painel.data?.pendencias,
     notificacoes:
-      painel.data && pode(usuario, 'notificacao.ver')
+      painel.data && pode(usuario, 'notificacao.enviar')
         ? { pendentes: painel.data.resumo.notificacoesPendentes, atrasadas: painel.data.resumo.notificacoesAtrasadas }
         : undefined,
     estoque: estoque.data?.alertas,
     buscaAtivaAbertas: busca.data?.length,
   })
-  return { temFonte, alertas, podeDarBaixa: pode(usuario, 'estoque.gerir') }
+  return { temFonte, alertas, podeDarBaixa: pode(usuario, 'estoque.gerir'), usuarioId: usuario.id }
+}
+
+/**
+ * Alertas que a pessoa limpou, guardados neste navegador por conta. Guarda a assinatura (id + texto):
+ * se o alerta muda (mais pendências vencidas, outro lote), ele volta. Limpar guarda só os atuais.
+ */
+function useAlertasVistos(usuarioId: string) {
+  const chave = `testagem-ubs:alertas-vistos:${usuarioId}`
+  const [vistos, setVistos] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(chave) ?? '[]') as string[]
+    } catch {
+      return []
+    }
+  })
+  function limpar(alertas: Alerta[]) {
+    const novos = alertas.map(assinaturaAlerta)
+    setVistos(novos)
+    localStorage.setItem(chave, JSON.stringify(novos))
+  }
+  return { vistos, limpar }
 }
 
 /**
  * Sino da barra superior: o que é urgente fica a um clique de qualquer tela. O número conta os
- * alertas; fica vermelho se algum é grave (vencido ou fora do prazo). Perfis sem fonte de alerta
- * (gestão, admin) não veem o sino.
+ * alertas; fica vermelho se algum é grave (vencido ou fora do prazo). É a fonte única de alertas:
+ * o painel e o menu lateral não repetem esses números. Admin, sem fonte de alerta, não vê o sino.
  */
 export function SinoAlertas() {
-  const { temFonte, alertas, podeDarBaixa } = useAlertas()
+  const { temFonte, alertas, podeDarBaixa, usuarioId } = useAlertas()
+  const { vistos, limpar } = useAlertasVistos(usuarioId)
+  const [verVistos, setVerVistos] = useState(false)
   if (!temFonte) return null
-  const graves = alertas.filter((a) => a.grave).length
+  const { novos, jaVistos } = separarVistos(alertas, vistos)
+  const graves = novos.filter((a) => a.grave).length
+  const visiveis = verVistos ? alertas : novos
   const rotulo =
-    alertas.length === 0
-      ? 'Alertas: nada urgente'
-      : `Alertas: ${alertas.length}${graves ? `, ${plural(graves, 'urgente')}` : ''}`
+    novos.length === 0
+      ? 'Alertas: nada novo'
+      : `Alertas: ${novos.length} ${novos.length === 1 ? 'novo' : 'novos'}${graves ? `, ${plural(graves, 'urgente')}` : ''}`
 
   return (
     <Suspenso
@@ -75,7 +101,7 @@ export function SinoAlertas() {
       gatilho={
         <>
           <ICONE.alertas className="size-6" aria-hidden />
-          {alertas.length > 0 && (
+          {novos.length > 0 && (
             <span
               aria-hidden
               className={cn(
@@ -83,7 +109,7 @@ export function SinoAlertas() {
                 graves ? 'bg-danger text-white dark:text-bg' : 'bg-primary text-on-primary',
               )}
             >
-              {alertas.length}
+              {novos.length}
             </span>
           )}
         </>
@@ -91,14 +117,28 @@ export function SinoAlertas() {
     >
       {(fechar) => (
         <div className="flex flex-col gap-2">
-          <h2 className="font-bold">Alertas</h2>
-          {alertas.length === 0 ? (
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-bold">Alertas</h2>
+            {novos.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  limpar(alertas)
+                  setVerVistos(false)
+                }}
+                className="inline-flex min-h-11 items-center rounded-md px-2 text-sm font-bold text-primary hover:bg-primary-soft"
+              >
+                Limpar
+              </button>
+            )}
+          </div>
+          {visiveis.length === 0 ? (
             <p className="flex items-center gap-2 py-2 text-sm text-muted">
-              <ICONE.ok className="size-5 text-success" aria-hidden /> Nada urgente agora.
+              <ICONE.ok className="size-5 text-success" aria-hidden /> {alertas.length === 0 ? 'Nada urgente agora.' : 'Nada novo.'}
             </p>
           ) : (
             <ul className="-mx-2 flex max-h-[min(28rem,70vh)] flex-col divide-y divide-border overflow-y-auto">
-              {alertas.map((a) => {
+              {visiveis.map((a) => {
                 const Icone = ICONE_CATEGORIA[a.categoria]
                 return (
                   <li key={a.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 py-1">
@@ -130,6 +170,16 @@ export function SinoAlertas() {
                 )
               })}
             </ul>
+          )}
+          {/* Limpar não apaga: o que continua pendente pode ser visto de novo aqui, e segue no painel. */}
+          {jaVistos.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setVerVistos((v) => !v)}
+              className="inline-flex min-h-11 items-center self-start text-sm font-bold text-primary hover:underline"
+            >
+              {verVistos ? 'Esconder os já vistos' : `Mostrar ${jaVistos.length === 1 ? 'o já visto' : `os ${jaVistos.length} já vistos`}`}
+            </button>
           )}
         </div>
       )}

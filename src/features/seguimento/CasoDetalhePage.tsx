@@ -12,12 +12,12 @@ import { ConfirmDialog, Dialog } from '@/components/ui/Dialog'
 import { Aviso, Carregando, EstadoErro } from '@/components/ui/Feedback'
 import { FitaDoCaso } from '@/components/ui/FitaDoCaso'
 import { Checkbox, Field, Input, InputData, RadioCards, Select, Textarea } from '@/components/ui/Form'
-import { DescricaoLista, LinhaDoTempo, Medidor, PageHeader, type ItemLinhaDoTempo } from '@/components/ui/Layout'
+import { DescricaoLista, LinhaDoTempo, PageHeader, type ItemLinhaDoTempo } from '@/components/ui/Layout'
 import { useToast } from '@/components/ui/Toast'
 import type { CasoDetalhe } from '@/data/api'
 import { useAcaoCaso, useCaso, useDesfazerRegistroCaso, useMarcarEnviada } from '@/data/hooks'
 import { formatarCns, formatarCpf } from '@/domain/rules/documentos'
-import { nomeDeExibicao } from '@/domain/rules/pessoa'
+import { enderecoDeExibicao, nomeDeExibicao } from '@/domain/rules/pessoa'
 import {
   curvaSorologica,
   descreverRegistro,
@@ -43,7 +43,6 @@ import {
 import type { TipoDesfecho } from '@/domain/types'
 import { agoraISO, formatarData, formatarDataHora, hojeISO, tempoRelativo } from '@/lib/datas'
 import { plural } from '@/lib/texto'
-import { ICONE_PENDENCIA } from './componentes'
 
 type TipoDialogo = 'coleta' | 'resultado' | 'tratamento' | 'dose' | 'seguimento' | 'parceria' | 'encerrar' | 'anotar' | null
 
@@ -377,7 +376,7 @@ function textoFicha(d: CasoDetalhe): string {
     `Nome da mãe: ${p.nomeMae ?? 'não informado'}`,
     `Raça/cor: ${RACA_ROTULO[p.racaCor]}`,
     `Escolaridade: ${ESCOLARIDADE_ROTULO[p.escolaridade]}`,
-    `Endereço: ${p.endereco.logradouro}, ${p.endereco.numero}, ${p.endereco.bairro}`,
+    `Endereço: ${enderecoDeExibicao(p)}`,
     `Data do teste rápido: ${formatarData(d.caso.abertoEm)}`,
     `Confirmatório: ${d.caso.confirmatorio.exame} ${d.caso.confirmatorio.resultado ?? 'pendente'} ${d.caso.confirmatorio.titulo ?? ''}`.trim(),
   ]
@@ -394,9 +393,10 @@ function CartaoNotificacao({ d }: { d: CasoDetalhe }) {
   const [protocolo, setProtocolo] = useState('')
   const n = d.notificacao
   const c = d.completude
+  const faltando = c.campos.filter((x) => !x.ok && x.obrigatorio)
   return (
     <Card aria-labelledby="t-notif">
-      <CardHeader id="t-notif" titulo="Notificação compulsória" icone={<ICONE.notificacoes className="size-5" aria-hidden />} nivel={2} />
+      <CardHeader id="t-notif" titulo="Notificação compulsória" nivel={2} />
       <CardBody className="flex flex-col gap-4">
         {!n ? (
           <p className="text-sm text-muted">
@@ -418,12 +418,18 @@ function CartaoNotificacao({ d }: { d: CasoDetalhe }) {
             <p className="-mt-2 text-sm text-muted">Destino: {DESTINO_ROTULO[n.destino]}{n.protocolo ? `, protocolo ${n.protocolo}` : ''}</p>
           </>
         )}
-        <Medidor
-          rotulo="Completude da ficha"
-          valor={c.percentual}
-          tom={c.percentual === 100 ? 'sucesso' : c.pronta ? 'atencao' : 'perigo'}
-        />
-        <ul className="flex flex-col gap-1 text-sm">
+        {/* Resumo: o percentual e só o que falta. A lista completa fica recolhida. */}
+        <p className="text-sm">
+          <span className="font-bold">Ficha {c.percentual}% completa</span>
+          {faltando.length > 0 ? (
+            <span className="block text-danger">Falta: {faltando.map((x) => x.rotulo).join(', ')}</span>
+          ) : (
+            <span className="block text-muted">Campos obrigatórios completos.</span>
+          )}
+        </p>
+        <details>
+          <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-bold text-primary">Ver todos os campos</summary>
+        <ul className="mt-1 flex flex-col gap-1 text-sm">
           {c.campos.map((campo) => (
             <li key={campo.campo} className="flex items-center gap-2">
               {campo.ok ? (
@@ -441,6 +447,7 @@ function CartaoNotificacao({ d }: { d: CasoDetalhe }) {
             </li>
           ))}
         </ul>
+        </details>
         <div className="flex flex-wrap gap-2">
           {c.percentual < 100 && (
             <LinkButton to={`/pessoas/${d.pessoa.id}/editar`} variante="secundario" tamanho="sm" icone={UserPlus}>
@@ -469,11 +476,9 @@ function CartaoNotificacao({ d }: { d: CasoDetalhe }) {
           )}
         </div>
         {n && n.status === 'pendente' && podeEnviar && !c.pronta && (
-          <p className="text-sm text-muted">
-            Para registrar o envio, complete os campos obrigatórios marcados com <XCircle className="inline size-4 align-text-bottom text-danger" aria-label="X" />.
-          </p>
+          <p className="text-sm text-muted">Para registrar o envio, complete os campos que faltam.</p>
         )}
-        {n && n.status === 'pendente' && !podeEnviar && <p className="text-xs text-muted">O envio é registrado pela responsável técnica.</p>}
+        {n && n.status === 'pendente' && !podeEnviar && <p className="text-xs text-muted">O envio é registrado pela gestão da UBS.</p>}
       </CardBody>
       <Dialog
         aberto={aberto}
@@ -565,13 +570,16 @@ function QuemVe({ d }: { d: CasoDetalhe }) {
   ]
   return (
     <Card aria-labelledby="t-quem">
-      <CardHeader id="t-quem" titulo="Quem vê esta evolução" icone={<Eye className="size-5" aria-hidden />} nivel={2} />
-      <CardBody className="flex flex-col gap-4 text-sm">
-        <p className="rounded-lg bg-primary-soft p-3 text-primary-soft-fg">
-          Você está vendo como <span className="font-bold">{sessao.usuario.nome}</span>, {perfilELotacao(sessao)}. Esta abertura ficou
-          registrada na auditoria.
+      <CardHeader id="t-quem" titulo="Quem vê esta evolução" nivel={2} />
+      <CardBody className="flex flex-col gap-3 text-sm">
+        <p>
+          Você vê como <span className="font-bold">{sessao.usuario.nome}</span>, {perfilELotacao(sessao)}. Esta abertura ficou na
+          auditoria.
         </p>
-        <ul className="flex flex-col gap-2">
+        {/* Recolhido: é consulta eventual, não tarefa do atendimento. */}
+        <details className="group">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center font-bold text-primary">Ver quem mais vê e os acessos recentes</summary>
+        <ul className="mt-2 flex flex-col gap-2">
           {visoes.map((v) => (
             <li key={v.perfil} className="flex gap-2">
               {v.ve ? <Eye className="mt-0.5 size-4 shrink-0 text-success" aria-hidden /> : <EyeOff className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />}
@@ -599,6 +607,7 @@ function QuemVe({ d }: { d: CasoDetalhe }) {
             ))}
           </ul>
         </div>
+        </details>
       </CardBody>
     </Card>
   )
@@ -648,7 +657,16 @@ export default function CasoDetalhePage() {
   const toast = useToast()
 
   if (isLoading) return <Carregando />
-  if (error || !data) return <EstadoErro erro={error} />
+  if (error || !data)
+    return (
+      <EstadoErro
+        erro={error}
+        saidas={[
+          { rotulo: 'Voltar ao seguimento', para: '/seguimento' },
+          { rotulo: 'Buscar pessoa', para: '/pessoas' },
+        ]}
+      />
+    )
   const { caso, status, pessoa } = data
   const encerrado = status === 'encerrado'
   const c = caso.confirmatorio
@@ -722,22 +740,20 @@ export default function CasoDetalhePage() {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="flex flex-col gap-6">
           <Card aria-labelledby="t-prox">
-            <CardHeader id="t-prox" titulo="Próximas ações" icone={<ICONE.prazo className="size-5" aria-hidden />} />
+            <CardHeader id="t-prox" titulo="Próximas ações" />
             <CardBody className="flex flex-col gap-4">
               {data.pendencias.length === 0 ? (
                 <Aviso tom="sucesso">{encerrado ? 'Caso encerrado.' : 'Nenhuma pendência no momento.'}</Aviso>
               ) : (
                 <ul className="flex flex-col gap-2">
                   {linhas.map(({ p, acao }) => {
-                    const Icone = ICONE_PENDENCIA[p.tipo]
                     const link = p.tipo === 'parceria' ? { href: '#t-parc', rotulo: 'Ver parcerias' } : p.tipo === 'notificacao' ? { href: '#t-notif', rotulo: 'Ver ficha' } : undefined
                     return (
                       <li key={p.chave} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border p-3">
-                        <Icone className={p.vencida ? 'size-5 shrink-0 text-danger' : 'size-5 shrink-0 text-primary'} aria-hidden />
                         <span className="min-w-0 flex-1 basis-48">
                           <span className="block font-bold">{p.descricao}</span>
                           <span className="mt-1 flex">
-                            <PrazoBadge prazo={p.prazo} diasRestantes={p.diasRestantes} />
+                            <PrazoBadge prazo={p.prazo} diasRestantes={p.diasRestantes} comData />
                           </span>
                         </span>
                         {podeEditar && acao ? (
@@ -753,6 +769,19 @@ export default function CasoDetalhePage() {
                     )
                   })}
                 </ul>
+              )}
+              {data.tarefas.some((tf) => tf.status === 'aberta') && (
+                <p className="text-sm">
+                  <span className="font-bold">Na busca ativa: </span>
+                  {data.tarefas
+                    .filter((tf) => tf.status === 'aberta')
+                    .map((tf) => `${tf.motivo} (${plural(tf.tentativas.length, 'tentativa')})`)
+                    .join('; ')}
+                  .{' '}
+                  <Link to="/busca-ativa" className="font-bold text-primary hover:underline">
+                    Ir para busca ativa
+                  </Link>
+                </p>
               )}
               {podeEditar && (outrasAcoes.length > 0 || podeReabrir) && (
                 <div className="flex flex-col gap-2 border-t border-border pt-4">
@@ -780,7 +809,7 @@ export default function CasoDetalhePage() {
 
           <div className="grid gap-6 lg:grid-cols-2">
             <Card aria-labelledby="t-conf">
-              <CardHeader id="t-conf" titulo="Confirmação diagnóstica" icone={<ICONE.confirmatorio className="size-5" aria-hidden />} nivel={2} />
+              <CardHeader id="t-conf" titulo="Confirmação diagnóstica" nivel={2} />
               <CardBody>
                 <DescricaoLista
                   colunas={1}
@@ -804,7 +833,7 @@ export default function CasoDetalhePage() {
             </Card>
 
             <Card aria-labelledby="t-trat">
-              <CardHeader id="t-trat" titulo="Tratamento" icone={<ICONE.tratamento className="size-5" aria-hidden />} nivel={2} />
+              <CardHeader id="t-trat" titulo="Tratamento" nivel={2} />
               <CardBody className="flex flex-col gap-3">
                 {!t ? (
                   <p className="text-sm text-muted">Ainda não iniciado.</p>
@@ -848,7 +877,7 @@ export default function CasoDetalhePage() {
 
           {sifilis && (
             <Card aria-labelledby="t-parc">
-              <CardHeader id="t-parc" titulo="Parcerias sexuais" icone={<ICONE.pessoas className="size-5" aria-hidden />} descricao="Tratar parcerias evita reinfecção. No pré-natal, é obrigatório." />
+              <CardHeader id="t-parc" titulo="Parcerias sexuais" />
               <CardBody>
                 {caso.parcerias.length === 0 ? (
                   <p className="text-sm text-muted">Nenhuma parceria registrada.</p>
@@ -891,8 +920,6 @@ export default function CasoDetalhePage() {
             <CardHeader
               id="t-hist"
               titulo="Evolução clínica"
-              icone={<ICONE.atividade className="size-5" aria-hidden />}
-              descricao="Tudo o que aconteceu no cuidado, do registro mais recente para o mais antigo."
             />
             <CardBody>
               <EvolucaoSorologica d={data} />
@@ -904,24 +931,6 @@ export default function CasoDetalhePage() {
         <div className="flex flex-col gap-6">
           <CartaoNotificacao d={data} />
           <QuemVe d={data} />
-          {data.tarefas.length > 0 && (
-            <Card aria-labelledby="t-busca">
-              <CardHeader id="t-busca" titulo="Busca ativa" icone={<ICONE.buscaAtiva className="size-5" aria-hidden />} nivel={2} />
-              <CardBody className="flex flex-col gap-2">
-                {data.tarefas.map((tf) => (
-                  <div key={tf.id} className="rounded-lg border border-border p-3 text-sm">
-                    <p className="font-bold">{tf.motivo}</p>
-                    <p className="text-muted">
-                      {tf.status === 'aberta' ? 'Aberta' : `Resolvida em ${formatarData(tf.concluidaEm)}`}, {plural(tf.tentativas.length, 'tentativa')}
-                    </p>
-                  </div>
-                ))}
-                <Link to="/busca-ativa" className="text-sm font-bold text-primary hover:underline">
-                  Ir para busca ativa
-                </Link>
-              </CardBody>
-            </Card>
-          )}
         </div>
       </div>
       {dialogo && <DialogoAcao key={dialogo} tipo={dialogo} detalhe={data} aoFechar={() => setDialogo(null)} />}

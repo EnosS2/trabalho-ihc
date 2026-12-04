@@ -1,6 +1,5 @@
-import { ArrowRight, Keyboard } from 'lucide-react'
-import { ICONE } from '@/components/icones'
-import { LinkButton } from '@/components/ui/Button'
+import { ArrowRight } from 'lucide-react'
+import { Link } from 'react-router'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
 import { Aviso } from '@/components/ui/Feedback'
 import { PageHeader } from '@/components/ui/Layout'
@@ -51,18 +50,10 @@ const FLUXOS = [
 export default function AjudaPage() {
   return (
     <>
-      <PageHeader
-        titulo="Central de ajuda"
-        descricao="Respostas rápidas, fluxogramas e atalhos."
-        acoes={
-          <LinkButton to="/ajuda/guia-de-interface" variante="secundario">
-            Guia de interface
-          </LinkButton>
-        }
-      />
+      <PageHeader titulo="Central de ajuda" />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card aria-labelledby="t-faq">
-          <CardHeader id="t-faq" titulo="Perguntas frequentes" icone={<ICONE.ajuda className="size-5" aria-hidden />} />
+          <CardHeader id="t-faq" titulo="Perguntas frequentes" />
           <CardBody className="flex flex-col gap-2">
             {PERGUNTAS.map((q) => (
               <details key={q.p} className="group rounded-lg border border-border px-4 py-3 open:bg-surface-2">
@@ -79,7 +70,7 @@ export default function AjudaPage() {
         </Card>
         <div className="flex flex-col gap-6">
           <Card aria-labelledby="t-fluxos">
-            <CardHeader id="t-fluxos" titulo="Fluxogramas resumidos" icone={<ICONE.seguimento className="size-5" aria-hidden />} />
+            <CardHeader id="t-fluxos" titulo="Fluxogramas resumidos" />
             <CardBody className="flex flex-col gap-4">
               {FLUXOS.map((f) => (
                 <div key={f.titulo}>
@@ -101,7 +92,7 @@ export default function AjudaPage() {
             </CardBody>
           </Card>
           <Card aria-labelledby="t-teclado">
-            <CardHeader id="t-teclado" titulo="Teclado" icone={<Keyboard className="size-5" aria-hidden />} />
+            <CardHeader id="t-teclado" titulo="Teclado" />
             <CardBody>
               <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
                 {[
@@ -120,10 +111,17 @@ export default function AjudaPage() {
             </CardBody>
           </Card>
           <Aviso tom="info" titulo="Suporte">
-            Dúvidas sobre o fluxo clínico: responsável técnica da UBS. Problemas no sistema: suporte de TI.
+            Dúvidas sobre o fluxo clínico: gestão da UBS (responsável técnico). Problemas no sistema: suporte de TI.
           </Aviso>
         </div>
       </div>
+      {/* Documentação do projeto: útil para quem avalia o protótipo, não para o atendimento. */}
+      <p className="mt-6 text-sm text-muted">
+        Sobre o projeto:{' '}
+        <Link to="/ajuda/guia-de-interface" className="font-bold text-primary hover:underline">
+          Guia de interface
+        </Link>
+      </p>
     </>
   )
 }

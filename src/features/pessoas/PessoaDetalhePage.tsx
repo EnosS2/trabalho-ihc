@@ -13,7 +13,7 @@ import { formatarCns, formatarCpf, formatarTelefone, mascararDocumento } from '@
 import { AGRAVO_ROTULO, ESCOLARIDADE_ROTULO, MOTIVO_ROTULO, RACA_ROTULO, SEXO_ROTULO } from '@/domain/rotulos'
 import { formatarData, semanasGestacao } from '@/lib/datas'
 import { ResultadosResumo } from '@/features/testagem/TestagensPage'
-import { nomeDeExibicao } from '@/domain/rules/pessoa'
+import { enderecoDeExibicao, nomeDeExibicao } from '@/domain/rules/pessoa'
 import { ProximaAcao } from '@/features/seguimento/componentes'
 import { cn } from '@/lib/cn'
 
@@ -25,7 +25,7 @@ export default function PessoaDetalhePage() {
   const podeTestar = usePode('testagem.registrar')
 
   if (isLoading) return <Carregando />
-  if (error || !data) return <EstadoErro erro={error} />
+  if (error || !data) return <EstadoErro erro={error} saidas={[{ rotulo: 'Voltar a pessoas', para: '/pessoas' }]} />
   const { pessoa: p, idade, microarea, testagens, casos } = data
   // Casos em andamento com algo a fazer, pelo prazo mais próximo: a primeira coisa que se lê na página.
   const comAcao = casos.filter((c) => c.status !== 'encerrado' && c.proxima).sort((a, b) => a.proxima!.prazo.localeCompare(b.proxima!.prazo))
@@ -102,7 +102,7 @@ export default function PessoaDetalhePage() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex flex-col gap-6">
           <Card aria-labelledby="t-casos">
-            <CardHeader id="t-casos" titulo="Casos de seguimento" icone={<ICONE.seguimento className="size-5" aria-hidden />} />
+            <CardHeader id="t-casos" titulo="Casos de seguimento" />
             <CardBody>
               {casos.length === 0 ? (
                 <p className="text-sm text-muted">Nenhum caso aberto para esta pessoa.</p>
@@ -125,7 +125,7 @@ export default function PessoaDetalhePage() {
             </CardBody>
           </Card>
           <Card aria-labelledby="t-hist">
-            <CardHeader id="t-hist" titulo="Histórico de testagens" icone={<ICONE.testagens className="size-5" aria-hidden />} />
+            <CardHeader id="t-hist" titulo="Histórico de testagens" />
             <CardBody>
               {testagens.length === 0 ? (
                 <EstadoVazio icone={ICONE.novaTestagem} titulo="Ainda não testada nesta UBS" />
@@ -178,7 +178,7 @@ export default function PessoaDetalhePage() {
                 { rotulo: 'Raça/cor', valor: p.racaCor === 'ignorado' ? <Badge tom="atencao">Ignorado</Badge> : RACA_ROTULO[p.racaCor] },
                 { rotulo: 'Escolaridade', valor: p.escolaridade === 'ignorado' ? <Badge tom="atencao">Ignorado</Badge> : ESCOLARIDADE_ROTULO[p.escolaridade] },
                 { rotulo: 'Telefone', valor: p.telefone ? <a className="text-primary hover:underline" href={`tel:${p.telefone}`}>{formatarTelefone(p.telefone)}</a> : <Badge tom="atencao">Não informado</Badge> },
-                { rotulo: 'Endereço', valor: `${p.endereco.logradouro}, ${p.endereco.numero}${p.endereco.complemento ? ` (${p.endereco.complemento})` : ''}, ${p.endereco.bairro}` },
+                { rotulo: 'Endereço', valor: enderecoDeExibicao(p) },
                 { rotulo: 'Microárea', valor: microarea?.descricao ?? 'Fora de área' },
               ]}
             />

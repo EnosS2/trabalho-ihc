@@ -60,8 +60,6 @@ function PassoPessoa({ selecionada, aoSelecionar }: { selecionada?: Pessoa; aoSe
     <Card>
       <CardHeader
         titulo="Quem será testado?"
-        descricao="Busque pelo nome, CNS ou CPF. Evite cadastros duplicados."
-        icone={<ICONE.pessoas className="size-5" aria-hidden />}
         acoes={
           <Button variante="secundario" icone={UserPlus} onClick={() => setCadastrando(true)}>
             Cadastrar nova pessoa
@@ -195,9 +193,11 @@ function PainelAgravo({
   const opcoes = lotes?.find((l) => l.tipo === proximo)
   const disponiveis = (opcoes?.disponiveis ?? []).filter((l) => l.quantidadeAtual - (usoPorLote.get(l.id) ?? 0) > 0)
   const [loteId, setLoteId] = useState('')
+  const [trocandoLote, setTrocandoLote] = useState(false)
   const [resultado, setResultado] = useState<ResultadoTR>()
   const [erro, setErro] = useState<string>()
   const loteEfetivo = disponiveis.some((l) => l.id === loteId) ? loteId : (disponiveis[0]?.id ?? '')
+  const loteSelecionado = disponiveis.find((l) => l.id === loteEfetivo)
   const doAgravo = testes.filter((t) => TIPO_TESTE_AGRAVO[t.tipo] === agravo)
 
   const tomConclusao =
@@ -217,11 +217,8 @@ function PainelAgravo({
           </span>
         }
         acoes={
-          proximo ? (
-            <Badge tom="info" icone={ICONE.aguardando}>
-              Em andamento
-            </Badge>
-          ) : (
+          // Só o resultado final ganha selo; "em andamento" já é dito pelo bloco do próximo teste.
+          !proximo && (
             <Badge tom={tomConclusao === 'sucesso' ? 'sucesso' : 'perigo'} icone={tomConclusao === 'sucesso' ? ICONE.ok : ICONE.atencao}>
               {CONCLUSAO_ROTULO[interpretacao.conclusao]}
             </Badge>
@@ -265,16 +262,29 @@ function PainelAgravo({
               </Aviso>
             ) : (
               <>
-                <Field label="Lote utilizado" dica="Sugerido: o que vence primeiro (FEFO).">
-                  <Select value={loteEfetivo} onChange={(e) => setLoteId(e.target.value)}>
-                    {disponiveis.map((l, i) => (
-                      <option key={l.id} value={l.id}>
-                        Lote {l.lote}, {l.fabricante}, validade {formatarData(l.validade)},{' '}
-                        {l.quantidadeAtual - (usoPorLote.get(l.id) ?? 0)} un.{i === 0 ? ' (sugerido)' : ''}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
+                {/* O lote que vence primeiro (FEFO) já vem escolhido; trocar é a exceção e só existe se há outro lote. */}
+                {trocandoLote ? (
+                  <Field label="Lote utilizado">
+                    <Select value={loteEfetivo} onChange={(e) => setLoteId(e.target.value)}>
+                      {disponiveis.map((l) => (
+                        <option key={l.id} value={l.id}>
+                          Lote {l.lote}, {l.fabricante}, validade {formatarData(l.validade)}, {l.quantidadeAtual - (usoPorLote.get(l.id) ?? 0)} un.
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                ) : (
+                  <p className="flex min-h-11 flex-wrap items-center gap-x-3 text-sm">
+                    <span>
+                      Lote <span className="font-bold">{loteSelecionado?.lote}</span>, validade {formatarData(loteSelecionado?.validade)}
+                    </span>
+                    {disponiveis.length > 1 && (
+                      <button type="button" onClick={() => setTrocandoLote(true)} className="inline-flex min-h-11 items-center font-bold text-primary hover:underline">
+                        Trocar lote
+                      </button>
+                    )}
+                  </p>
+                )}
                 <RadioCards
                   legenda="Resultado da leitura"
                   nome={`res-${agravo}-${doAgravo.length}`}
@@ -299,6 +309,7 @@ function PainelAgravo({
                       }
                       aoRegistrar({ tipo: proximo, loteId: loteEfetivo, resultado })
                       setResultado(undefined)
+                      setTrocandoLote(false)
                     }}
                     icone={ICONE.ok}
                   >
@@ -309,9 +320,12 @@ function PainelAgravo({
             )}
           </div>
         ) : (
-          <Aviso tom={tomConclusao} titulo={interpretacao.titulo}>
-            <p>{interpretacao.mensagem}</p>
-          </Aviso>
+          // Não reagente já é dito pelo selo do título; a caixa só aparece quando há conduta a ler.
+          interpretacao.conclusao !== 'nao_reagente' && (
+            <Aviso tom={tomConclusao} titulo={interpretacao.titulo}>
+              <p>{interpretacao.mensagem}</p>
+            </Aviso>
+          )
         )}
       </CardBody>
     </Card>
@@ -382,6 +396,23 @@ export default function NovaTestagemPage() {
     for (const t of testes) m.set(t.loteId, (m.get(t.loteId) ?? 0) + 1)
     return m
   }, [testes])
+  // Atalho para o caso mais comum (todos não reagentes): um clique registra o primeiro teste de cada
+  // agravo com o lote que vence primeiro. Só aparece antes de qualquer teste e com kit para todos.
+  const loteNaoReagenteParaTodos = useMemo(() => {
+    if (testes.length > 0 || interpretacoes.length < 2 || !lotes.data) return undefined
+    const uso = new Map<string, number>()
+    const novos: TesteLocal[] = []
+    for (const i of interpretacoes) {
+      if (!i.proximoTeste) return undefined
+      const lote = lotes.data
+        .find((l) => l.tipo === i.proximoTeste)
+        ?.disponiveis.find((l) => l.quantidadeAtual - (uso.get(l.id) ?? 0) > 0)
+      if (!lote) return undefined
+      uso.set(lote.id, (uso.get(lote.id) ?? 0) + 1)
+      novos.push({ tipo: i.proximoTeste, loteId: lote.id, resultado: 'nao_reagente' })
+    }
+    return novos
+  }, [testes, interpretacoes, lotes.data])
   const fluxoCompleto = testagemConcluida(interpretacoes)
   const sifilisGestanteReagente = gestante && interpretacoes.some((i) => i.agravo === 'sifilis' && i.conclusao === 'reagente')
   const abreCasos = interpretacoes.filter((i) => i.abreCaso)
@@ -479,7 +510,6 @@ export default function NovaTestagemPage() {
     <>
       <PageHeader
         titulo="Nova testagem"
-        descricao="O sistema segue o fluxograma do Ministério da Saúde e indica o próximo teste e a conduta."
         trilha={[{ rotulo: 'Painel', para: '/' }, { rotulo: 'Nova testagem' }]}
       />
       <div className="mb-6">
@@ -502,7 +532,7 @@ export default function NovaTestagemPage() {
 
       {passo === 1 && pessoa && (
         <Card>
-          <CardHeader titulo="Contexto da testagem" icone={<ICONE.info className="size-5" aria-hidden />} />
+          <CardHeader titulo="Contexto da testagem" />
           <CardBody className="flex flex-col gap-5">
             <Field label="Motivo" obrigatorio erro={erros.motivo}>
               <Select value={motivo} onChange={(e) => setMotivo(e.target.value as MotivoTestagem)}>
@@ -574,6 +604,17 @@ export default function NovaTestagemPage() {
       {passo === 2 && (
         <div className="flex flex-col gap-4">
           {lotes.isLoading && <Carregando texto="Consultando estoque…" />}
+          {loteNaoReagenteParaTodos && (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-border bg-surface p-4">
+              <p className="min-w-0 flex-1 basis-64 text-sm">
+                <span className="font-bold">Todos os testes deram só a linha C?</span> Registre os{' '}
+                {loteNaoReagenteParaTodos.length} como não reagentes de uma vez.
+              </p>
+              <Button variante="secundario" onClick={() => setTestes((xs) => [...xs, ...loteNaoReagenteParaTodos])}>
+                Todos não reagentes
+              </Button>
+            </div>
+          )}
           <div className="grid gap-4 2xl:grid-cols-2">
             {interpretacoes.map((i) => (
               <PainelAgravo
@@ -604,7 +645,6 @@ export default function NovaTestagemPage() {
               <CardHeader
                 titulo="Gestante com sífilis: tratar hoje"
                 descricao="Pela Nota Técnica CAIST/SMS, não aguardar o confirmatório."
-                icone={<ICONE.gestante className="size-5 text-danger" aria-hidden />}
               />
               <CardBody>
                 <RadioCards
@@ -626,7 +666,7 @@ export default function NovaTestagemPage() {
             </Card>
           )}
           <Card>
-            <CardHeader titulo="Resumo e condutas" icone={<ICONE.testagens className="size-5" aria-hidden />} />
+            <CardHeader titulo="Resumo e condutas" />
             <CardBody className="flex flex-col gap-4">
               {interpretacoes.map((i) => (
                 <div key={i.agravo} className="rounded-xl border border-border p-4">

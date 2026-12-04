@@ -33,10 +33,10 @@ Caminhos relativos a `src/`. Atualize esta seção ao criar, mover ou renomear a
 - `domain/rules/seguimento.ts` — caso: criação, status derivado, pendências/prazos e ordem de urgência (`compararUrgencia`), ações (`aplicarAcao`), desfazer registros, etapas da fita.
 - `domain/rules/notificacao.ts` — quando o caso é notificável, destino, prazo e completude da ficha.
 - `domain/rules/estoque.ts` — FEFO, alertas de validade/mínimo, resumo por tipo, fechamento SISLOGLAB (CSV).
-- `domain/rules/alertas.ts` — `montarAlertas`: lista do sino (pendências, notificações, estoque, busca ativa), graves primeiro.
+- `domain/rules/alertas.ts` — `montarAlertas`: lista do sino (pendências, notificações, estoque, busca ativa), graves primeiro; `separarVistos`/`assinaturaAlerta` ("Limpar" do sino).
 - `domain/rules/indicadores.ts` — indicadores por UBS/território.
 - `domain/rules/documentos.ts` — CNS/CPF (validar, formatar, mascarar), telefone.
-- `domain/rules/pessoa.ts` — `nomeDeExibicao` (nome social) e texto de busca.
+- `domain/rules/pessoa.ts` — `nomeDeExibicao` (nome social), texto de busca, `enderecoDeExibicao`/`enderecoParaMapa` (pessoa em situação de rua: ponto de referência no lugar do endereço).
 
 **Dados (API mock com o contrato do futuro backend)**
 - `data/api.ts` — um export por endpoint; aplica permissões e auditoria. `data/hooks.ts` — hooks TanStack Query que as telas usam. Senhas fictícias do login: `SENHAS_DEMO` em `api.ts`.
@@ -47,14 +47,14 @@ Caminhos relativos a `src/`. Atualize esta seção ao criar, mover ou renomear a
 - `app/router.tsx` — rotas e permissão por rota. `app/navegacao.ts` — itens e grupos do menu lateral.
 - `app/sessao.tsx` — sessão demo (sem sessão → `/entrar`; bloqueada → `TelaBloqueada` por cima), `useBloqueioPorInatividade`, `usePode`, bloqueio por permissão. `app/preferencias.tsx` — fonte, alto contraste, tema, animações.
 - `app/versao.ts` — versão no rodapé (data do último commit, injetada pelo `vite.config.ts`).
-- `app/layout/` — `AppShell` (estrutura + rodapé com a data de referência), `Sidebar`, `Topbar` (identidade do usuário em todas as telas, menu do usuário, bloquear tela, sair), `TelaBloqueada` (desbloqueio com a senha da mesma conta), `Identidade` (`Avatar`, `perfilELotacao`), `SinoAlertas` (sino da barra superior), `Suspenso` (painel suspenso do sino e do menu do usuário), `BuscaGlobal` (busca de pessoas, atalho `/`), `Acessibilidade`, `AlternarTema`, `Logo`.
+- `app/layout/` — `AppShell` (estrutura + rodapé com a data de referência), `Sidebar`, `Topbar` (identidade do usuário em todas as telas, menu do usuário, bloquear tela, sair), `TelaBloqueada` (desbloqueio com a senha da mesma conta), `Identidade` (`Avatar`, `perfilELotacao`), `SinoAlertas` (sino da barra superior, fonte única de alertas, com "Limpar"), `Suspenso` (painel suspenso do sino e do menu do usuário), `BuscaGlobal` (busca de pessoas, atalho `/`; escondida nas listas que têm busca própria), `Acessibilidade`, `AlternarTema`, `Logo`.
 
 **Design system (`components/`)**
 - `ui/Form.tsx` — `Field` (rótulo/dica/erro), `GrupoCampos`, `Input`, `InputData` (dd/mm/aaaa), `InputSenha`, `Select`, `Textarea`, `Checkbox`, `RadioCards`, `Segmented`.
 - `ui/Layout.tsx` — `PageHeader` (título, trilha, título da aba), `Resumo`/`Stat`, `Medidor`, `Stepper`, `LinhaDoTempo`, `DescricaoLista`, `Meta`.
 - `ui/Dialog.tsx` — `Dialog` (com `alteracoesPendentes`) e `ConfirmDialog`. `ui/Toast.tsx` — avisos, com ação opcional ("Desfazer").
 - `ui/Badge.tsx` — `Badge`, `AgravoBadge`, `GestanteBadge`, `PrazoBadge`, `StatusCasoBadge`. `ui/FitaDoCaso.tsx` — trilha do caso.
-- `ui/Button.tsx`, `ui/Card.tsx`, `ui/Tabs.tsx`, `ui/DataTable.tsx` (tabela que vira cartões no celular), `ui/Feedback.tsx` (Carregando, EstadoVazio, EstadoErro, Aviso).
+- `ui/Button.tsx`, `ui/Card.tsx`, `ui/Tabs.tsx`, `ui/DataTable.tsx` (tabela que vira cartões no celular; `destino` torna a linha inteira clicável), `ui/Feedback.tsx` (Carregando, EstadoVazio, EstadoErro, Aviso).
 - `icones.ts` — mapa único de ícones (`ICONE`). `graficos/GraficoBarras.tsx` — gráfico com alternativa em tabela.
 - `index.css` — tokens de cor (claro, escuro, alto contraste), fontes, barras de rolagem.
 
@@ -71,4 +71,4 @@ Caminhos relativos a `src/`. Atualize esta seção ao criar, mover ou renomear a
 - `busca-ativa/`, `notificacoes/`, `estoque/`, `indicadores/`, `auditoria/`, `config/` — uma página cada.
 - `ajuda/` — Central de ajuda (FAQ, fluxogramas, teclado), `GuiaInterfacePage` (paleta, tipografia, ícones), `PerfisPage`.
 
-**Documentação**: `TODO.md` (plano e registro de alterações), `PRODUCT.md` (contexto do produto para o Impeccable: usuários, propósito, compromissos fixos), `docs/design-ihc.md` (decisões de IHC), `docs/fluxograma-perfis.md` (fluxogramas por perfil, imagens em `docs/fluxogramas/`; atualizar ao mudar telas ou permissões), `docs/relatorio-melhorias.md` (Trabalho 1.2, Etapa 3: correções dos itens 6 a 10), `README.md`.
+**Documentação**: `TODO.md` (plano e registro de alterações), `PRODUCT.md` (contexto do produto para o Impeccable: usuários, propósito, compromissos fixos), `docs/design-ihc.md` (decisões de IHC), `docs/fluxograma-perfis.md` (fluxogramas dos 3 perfis, imagens em `docs/fluxogramas/`; atualizar ao mudar telas ou permissões), `docs/relatorio-melhorias.md` (Trabalho 1.2, Etapa 3: correções dos itens 6 a 10), `README.md`.

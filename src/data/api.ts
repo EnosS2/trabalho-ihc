@@ -582,7 +582,7 @@ export function executarAcaoCaso(casoId: string, acao: AcaoCaso) {
 
 export interface TarefaResumo {
   tarefa: TarefaBuscaAtiva
-  pessoa: Pick<Pessoa, 'id' | 'nome' | 'nomeSocial' | 'telefone' | 'endereco'> & { idade: number }
+  pessoa: Pick<Pessoa, 'id' | 'nome' | 'nomeSocial' | 'telefone' | 'endereco' | 'situacaoDeRua' | 'pontoReferencia'> & { idade: number }
   microarea?: Microarea
   /** Para o agente comunitário, o motivo é genérico: o diagnóstico não é exposto (sigilo/LGPD). */
   motivoExibido: string
@@ -607,7 +607,7 @@ export function listarBuscaAtiva(filtro: { status?: 'aberta' | 'concluida'; micr
         const caso = b.casos.find((c) => c.id === t.casoId)
         return {
           tarefa: t,
-          pessoa: { id: p.id, nome: p.nome, nomeSocial: p.nomeSocial, telefone: p.telefone, endereco: p.endereco, idade: idade(p.dataNascimento, hoje) },
+          pessoa: { id: p.id, nome: p.nome, nomeSocial: p.nomeSocial, telefone: p.telefone, endereco: p.endereco, situacaoDeRua: p.situacaoDeRua, pontoReferencia: p.pontoReferencia, idade: idade(p.dataNascimento, hoje) },
           microarea: b.microareas.find((m) => m.id === t.microareaId),
           motivoExibido: sigilo ? 'Retorno pendente na UBS. Oriente a pessoa a procurar a equipe de enfermagem.' : t.motivo,
           agravo: sigilo ? undefined : caso?.agravo,
@@ -869,6 +869,8 @@ export function obterPainelUbs() {
           emBuscaAtiva: b.tarefas.some((t) => t.casoId === c.id && t.chavePendencia === p.chave && t.status === 'aberta'),
         })),
       )
+      // Notificação pendente só aparece para quem pode enviá-la (gestão): para a equipe seria um aviso sem ação.
+      .filter((p) => p.tipo !== 'notificacao' || pode(u, 'notificacao.enviar'))
       .sort(compararUrgencia)
     const testagens = b.testagens.filter((t) => t.ubsId === u.ubsId)
     const lotes = b.lotes.filter((l) => l.ubsId === u.ubsId)

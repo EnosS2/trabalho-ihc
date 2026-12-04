@@ -50,6 +50,7 @@ const FEM = ['Ana', 'Maria', 'Juliana', 'Fernanda', 'Patrícia', 'Aline', 'Luana
 const MASC = ['João', 'Rafael', 'Lucas', 'Mateus', 'Bruno', 'Diego', 'Rodrigo', 'Marcelo', 'André', 'Felipe', 'Gustavo', 'Leandro', 'Paulo', 'Ricardo', 'Vinícius', 'Alex', 'Jorge', 'Luiz', 'Márcio', 'Sérgio', 'Wagner', 'Cristiano', 'Fábio', 'Gilberto', 'Renan', 'Anderson', 'Juliano', 'Maicon', 'Douglas', 'Jonathan']
 const SOBRENOMES = ['Silva', 'Santos', 'Oliveira', 'Souza', 'Rodrigues', 'Ferreira', 'Alves', 'Pereira', 'Lima', 'Gomes', 'Costa', 'Ribeiro', 'Martins', 'Carvalho', 'Rocha', 'Almeida', 'Nascimento', 'Araújo', 'Melo', 'Barbosa', 'Cardoso', 'Teixeira', 'Moura', 'Correia', 'Machado', 'Fagundes', 'Becker', 'Schmitt', 'Kuhn', 'Vargas', 'Brum', 'Prestes']
 const RUAS = ['Rua das Acácias', 'Rua Santa Rita', 'Travessa Esperança', 'Rua Sete de Setembro', 'Beco dos Pinheiros', 'Rua Nova', 'Rua São Jorge', 'Acesso B', 'Rua da Paz', 'Avenida Principal', 'Rua dos Ipês', 'Rua Beira-Rio', 'Rua Um', 'Rua Três', 'Estrada do Morro']
+const PONTOS_DE_REFERENCIA = ['Praça em frente à UBS, perto da parada de ônibus', 'Marquise do mercado da avenida principal', 'Abrigo municipal do bairro', 'Embaixo do viaduto, lado do posto de gasolina']
 
 const FABRICANTES: Record<TipoTeste, string[]> = {
   hiv_tr1: ['Bio-Manguinhos (DPP HIV)'],
@@ -241,6 +242,13 @@ export function gerarBancoDemo(hoje: ISODate = hojeISO()): Banco {
       criadoEm: criadoEm,
       atualizadoEm: criadoEm,
       ...extra,
+    }
+    // ~1 em 30 por UBS está em situação de rua: sem endereço, com ponto de referência. Pela ordem (sem sortear).
+    if (ordemNaUbs % 30 === 11 && !extra.nome) {
+      pessoa.situacaoDeRua = true
+      pessoa.endereco = { logradouro: '', numero: '', bairro: '' }
+      pessoa.pontoReferencia = PONTOS_DE_REFERENCIA[seqPessoa % PONTOS_DE_REFERENCIA.length]
+      pessoa.telefone = undefined
     }
     banco.pessoas.push(pessoa)
     return pessoa

@@ -1,5 +1,5 @@
 import { ChevronDown, CircleHelp, Lock, LogOut, Menu } from 'lucide-react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { usePode, useSessaoAtiva } from '@/app/sessao'
 import { useToast } from '@/components/ui/Toast'
 import { useBloquearSessao, useSair } from '@/data/hooks'
@@ -14,6 +14,8 @@ import { Logo } from './Logo'
 import { SinoAlertas } from './SinoAlertas'
 import { Suspenso } from './Suspenso'
 
+const LISTAS_COM_BUSCA = ['/pessoas', '/testagens', '/seguimento']
+
 /**
  * Barra superior. Quem está conectado aparece em TODAS as telas e larguras: nome e perfil no botão do
  * menu do usuário (≥ 640px) ou numa faixa logo abaixo da barra (celular). O perfil não se troca aqui:
@@ -26,7 +28,9 @@ export function Topbar({ aoAbrirMenu }: { aoAbrirMenu: () => void }) {
   const bloquear = useBloquearSessao()
   const toast = useToast()
   const navegar = useNavigate()
-  const podeBuscar = usePode('pessoa.ver')
+  const { pathname } = useLocation()
+  // Nas listas que já têm busca própria, a busca global sairia duplicada na mesma tela.
+  const podeBuscar = usePode('pessoa.ver') && !LISTAS_COM_BUSCA.includes(pathname)
   const contexto = ubs
     ? [ubs.nome, territorio?.nome, microarea?.descricao].filter(Boolean).join(', ')
     : 'Rede municipal de Porto Alegre'

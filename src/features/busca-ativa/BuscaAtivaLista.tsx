@@ -17,7 +17,7 @@ import { formatarTelefone } from '@/domain/rules/documentos'
 import { formatarData } from '@/lib/datas'
 import { plural } from '@/lib/texto'
 import { useEstadoNaUrl } from '@/lib/estadoNaUrl'
-import { nomeDeExibicao } from '@/domain/rules/pessoa'
+import { enderecoDeExibicao, enderecoParaMapa, nomeDeExibicao } from '@/domain/rules/pessoa'
 
 const MEIOS: { valor: TentativaContato['meio']; rotulo: string; icone: typeof Phone }[] = [
   { valor: 'visita', rotulo: 'Visita domiciliar', icone: MapPin },
@@ -165,7 +165,7 @@ export default function BuscaAtivaLista() {
                 </div>
                 {t.tarefa.status === 'aberta' ? (
                   <Badge tom={t.diasEmAberto > 7 ? 'perigo' : 'atencao'} icone={ICONE.aguardando}>
-                    {plural(t.diasEmAberto, 'dia')}
+                    {t.diasEmAberto === 0 ? 'aberta hoje' : `aberta há ${plural(t.diasEmAberto, 'dia')}`}
                   </Badge>
                 ) : (
                   <Badge tom="sucesso" icone={ICONE.ok}>
@@ -181,16 +181,18 @@ export default function BuscaAtivaLista() {
               <address className="flex flex-col not-italic">
                 <span className="flex items-start gap-2 font-bold">
                   <MapPin className="mt-0.5 size-5 shrink-0 text-muted" aria-hidden />
-                  {t.pessoa.endereco.logradouro}, {t.pessoa.endereco.numero}, {t.pessoa.endereco.bairro}
+                  {enderecoDeExibicao(t.pessoa)}
                 </span>
+                {enderecoParaMapa(t.pessoa) && (
                 <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${t.pessoa.endereco.logradouro}, ${t.pessoa.endereco.numero}, ${t.pessoa.endereco.bairro}, Porto Alegre`)}`}
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(enderecoParaMapa(t.pessoa)!)}`}
                   target="_blank"
                   rel="noreferrer"
                   className="ml-7 inline-flex min-h-11 items-center self-start text-sm font-bold text-primary underline-offset-2 hover:underline"
                 >
                   Abrir no mapa<span className="sr-only"> (abre em outra aba)</span>
                 </a>
+                )}
               </address>
               <p className="text-sm text-muted">
                 {t.tarefa.tentativas.length === 0

@@ -208,7 +208,7 @@ export default function ConfiguracoesPage() {
 
   return (
     <>
-      <PageHeader titulo="Configurações" descricao="Usuários, perfis de acesso, prazos e unidades." />
+      <PageHeader titulo="Configurações" />
       <Card>
         <CardBody className="pt-2">
           <Tabs
@@ -270,7 +270,7 @@ export default function ConfiguracoesPage() {
             )}
             {aba === 'demo' && (
               <Card className="max-w-2xl">
-                <CardHeader titulo="Restaurar dados de demonstração" icone={<RotateCcw className="size-5" aria-hidden />} />
+                <CardHeader titulo="Restaurar dados de demonstração" />
                 <CardBody className="flex flex-col gap-4">
                   <Aviso tom="atencao">
                     Apaga tudo o que foi registrado neste navegador e gera novamente os dados fictícios, sempre iguais e com

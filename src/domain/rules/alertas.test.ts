@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { montarAlertas } from './alertas'
+import { assinaturaAlerta, montarAlertas, separarVistos } from './alertas'
 import type { AlertaEstoque } from './estoque'
 
 const vencido: AlertaEstoque = {
@@ -57,5 +57,23 @@ describe('alertas do sino', () => {
       buscaAtivaAbertas: 4,
     })
     expect(alertas.map((a) => a.id)).toEqual(['notificacoes', 'estoque-vencido-l1', 'pendencias-hoje', 'estoque-baixo-sifilis_tr', 'busca-ativa'])
+  })
+})
+
+describe('limpar alertas', () => {
+  const alertas = montarAlertas({ pendencias: [{ vencida: true, diasRestantes: -2 }], buscaAtivaAbertas: 3 })
+
+  it('alerta limpo sai dos novos', () => {
+    const vistos = alertas.map(assinaturaAlerta)
+    const { novos, jaVistos } = separarVistos(alertas, vistos)
+    expect(novos).toEqual([])
+    expect(jaVistos).toHaveLength(alertas.length)
+  })
+
+  it('alerta volta quando o conteúdo muda', () => {
+    const vistos = alertas.map(assinaturaAlerta)
+    const depois = montarAlertas({ pendencias: [{ vencida: true, diasRestantes: -2 }, { vencida: true, diasRestantes: -1 }], buscaAtivaAbertas: 3 })
+    const { novos } = separarVistos(depois, vistos)
+    expect(novos.map((a) => a.id)).toEqual(['pendencias-vencidas'])
   })
 })

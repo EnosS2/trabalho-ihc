@@ -26,7 +26,6 @@ export default function PerfisPage() {
     <>
       <PageHeader
         titulo="Perfis de acesso"
-        descricao="Cada perfil tem uma pessoa típica (nome e motivo de uso), um nível de acesso e uma interface diferentes."
         trilha={[{ rotulo: 'Ajuda', para: '/ajuda' }, { rotulo: 'Perfis de acesso' }]}
       />
 

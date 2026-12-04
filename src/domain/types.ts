@@ -75,6 +75,10 @@ export interface Pessoa {
   escolaridade: Escolaridade
   telefone?: string
   endereco: Endereco
+  /** Pessoa em situação de rua: o endereço é dispensado (Portaria GM/MS nº 940/2011). */
+  situacaoDeRua?: boolean
+  /** Onde a pessoa em situação de rua costuma ficar (praça, marquise, abrigo), para a busca ativa. */
+  pontoReferencia?: string
   ubsId: string
   microareaId?: string
   gestante: boolean

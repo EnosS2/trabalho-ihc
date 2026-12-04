@@ -15,9 +15,14 @@ export default function TestagemDetalhePage() {
   const { id } = useParams()
   const { data, isLoading, error } = useTestagem(id)
   if (isLoading) return <Carregando />
-  if (error || !data) return <EstadoErro erro={error} />
+  if (error || !data) return <EstadoErro erro={error} saidas={[{ rotulo: 'Voltar às testagens', para: '/testagens' }]} />
   const { testagem: t, pessoa, executor, lotes } = data
   const loteDe = (id: string) => lotes.find((l) => l.id === id)
+
+  // O que pede ação (reagente, discordante) vem primeiro; as orientações dos não reagentes, repetidas
+  // em cada agravo, aparecem uma vez só no fim.
+  const ordenadas = [...t.interpretacoes].sort((a, b) => Number(a.conclusao === 'nao_reagente') - Number(b.conclusao === 'nao_reagente'))
+  const orientacoesNaoReagentes = [...new Set(t.interpretacoes.filter((i) => i.conclusao === 'nao_reagente').flatMap((i) => i.condutas))]
 
   return (
     <>
@@ -40,9 +45,9 @@ export default function TestagemDetalhePage() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex flex-col gap-6">
           <Card>
-            <CardHeader titulo="Resultados por agravo" icone={<ICONE.novaTestagem className="size-5" aria-hidden />} />
+            <CardHeader titulo="Resultados por agravo" />
             <CardBody className="flex flex-col gap-4">
-              {t.interpretacoes.map((i) => (
+              {ordenadas.map((i) => (
                 <div key={i.agravo} className="rounded-xl border border-border p-4">
                   <div className="flex flex-wrap items-center gap-2">
                     <AgravoBadge agravo={i.agravo} />
@@ -77,7 +82,7 @@ export default function TestagemDetalhePage() {
                         ))}
                     </tbody>
                   </table>
-                  {i.condutas.length > 0 && (
+                  {i.conclusao !== 'nao_reagente' && i.condutas.length > 0 && (
                     <ul className="mt-3 list-disc pl-5 text-sm text-muted">
                       {i.condutas.map((c) => (
                         <li key={c}>{c}</li>
@@ -86,6 +91,16 @@ export default function TestagemDetalhePage() {
                   )}
                 </div>
               ))}
+              {orientacoesNaoReagentes.length > 0 && (
+                <div className="text-sm">
+                  <p className="font-bold">Orientações para os não reagentes</p>
+                  <ul className="mt-1 list-disc pl-5 text-muted">
+                    {orientacoesNaoReagentes.map((c) => (
+                      <li key={c}>{c}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </CardBody>
           </Card>
         </div>

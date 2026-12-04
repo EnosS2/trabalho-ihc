@@ -1,5 +1,4 @@
-import { PackageMinus, type LucideIcon } from 'lucide-react'
-import { useMemo, type ReactNode } from 'react'
+import { useMemo } from 'react'
 import { Link } from 'react-router'
 import { useSessaoAtiva } from '@/app/sessao'
 import { ICONE } from '@/components/icones'
@@ -41,7 +40,7 @@ function PainelAgenteComunitario() {
       <PageHeader
         titulo={`${saudacao()}, ${usuario.nome.split(' ')[0]}`}
         tituloAba="Painel"
-        descricao={`${[microarea?.descricao, ubs?.nome].filter(Boolean).join(', ')}. Estas pessoas precisam voltar à UBS.`}
+        descricao={[microarea?.descricao, ubs?.nome].filter(Boolean).join(', ')}
       />
       <Aviso tom="info" className="mb-4" titulo="Sigilo">
         Você vê só que há um retorno pendente, não o motivo clínico. Oriente a pessoa a procurar a equipe de enfermagem.
@@ -57,7 +56,9 @@ function PainelUbs() {
   const { usuario, ubs } = useSessaoAtiva()
   const { data, isLoading, error, refetch } = usePainelUbs()
   const [janela, setJanela] = useEstadoNaUrl<'vencidas' | 'hoje' | 'semana'>('pendencias', 'vencidas', ['vencidas', 'hoje', 'semana'])
-  const gereEstoque = pode(usuario, 'estoque.gerir')
+  // Números da UBS e o gráfico servem a quem gerencia; quem atende vê só o que fazer.
+  // Alertas de estoque e de notificação ficam no sino da barra superior, uma fonte só.
+  const veUbs = pode(usuario, 'indicadores.ubs')
 
   // A API já entrega na ordem de urgência (compararUrgencia).
   const listas = useMemo(() => {
@@ -84,12 +85,11 @@ function PainelUbs() {
       {isLoading && <Carregando />}
       {error && <EstadoErro erro={error} tentarNovamente={refetch} />}
       {data && (
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <div className={cn('grid gap-6', veUbs && 'xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]')}>
           <Card aria-labelledby="t-pend">
             <CardHeader
               id="t-pend"
               titulo="Pendências de seguimento"
-              descricao="Quem precisa de uma ação, do mais urgente ao menos urgente: tratamento antes de exame, gestante antes. Abra a linha para ir ao caso."
             />
             <CardBody>
               <Segmented
@@ -99,7 +99,7 @@ function PainelUbs() {
                 opcoes={[
                   { valor: 'vencidas', rotulo: 'Vencidas', contagem: listas.vencidas.length },
                   { valor: 'hoje', rotulo: 'Hoje', contagem: listas.hoje.length },
-                  { valor: 'semana', rotulo: 'Próximos 7 dias', contagem: listas.semana.length },
+                  { valor: 'semana', rotulo: '7 dias', contagem: listas.semana.length },
                 ]}
               />
               <div className="mt-2">
@@ -116,6 +116,7 @@ function PainelUbs() {
             </CardBody>
           </Card>
 
+          {veUbs && (
           <div className="flex flex-col gap-6">
             <Card aria-labelledby="t-hoje">
               <CardHeader id="t-hoje" titulo="Na UBS agora" />
@@ -144,45 +145,6 @@ function PainelUbs() {
               </CardBody>
             </Card>
 
-            {(data.resumo.notificacoesPendentes > 0 || data.alertasEstoque.length > 0) && (
-              <Card aria-labelledby="t-alertas">
-                <CardHeader id="t-alertas" titulo="Alertas" />
-                <CardBody className="pb-3">
-                  <ul className="flex flex-col divide-y divide-border">
-                    {data.resumo.notificacoesPendentes > 0 && (
-                      <LinhaAlerta
-                        grave={data.resumo.notificacoesAtrasadas > 0}
-                        icone={ICONE.notificacoes}
-                        para="/notificacoes"
-                        texto={`${plural(data.resumo.notificacoesPendentes, 'notificação', 'notificações')} a enviar`}
-                        detalhe={
-                          data.resumo.notificacoesAtrasadas > 0
-                            ? `${data.resumo.notificacoesAtrasadas} fora do prazo`
-                            : 'todas dentro do prazo'
-                        }
-                      />
-                    )}
-                    {data.alertasEstoque.slice(0, gereEstoque ? 4 : 2).map((a) => (
-                      <LinhaAlerta
-                        key={a.id}
-                        grave={a.severidade === 'alta'}
-                        icone={ICONE.estoque}
-                        para="/estoque"
-                        texto={a.mensagem}
-                        acao={
-                          gereEstoque && a.tipo === 'vencido' && a.loteId ? (
-                            <LinkButton to={`/estoque?baixa=${a.loteId}`} tamanho="sm" variante="secundario" icone={PackageMinus}>
-                              Dar baixa
-                            </LinkButton>
-                          ) : undefined
-                        }
-                      />
-                    ))}
-                  </ul>
-                </CardBody>
-              </Card>
-            )}
-
             <Card>
               <CardBody className="pt-4">
                 <GraficoBarras
@@ -197,6 +159,7 @@ function PainelUbs() {
               </CardBody>
             </Card>
           </div>
+          )}
         </div>
       )}
     </>
@@ -221,40 +184,6 @@ function LinhaNumero({ n, texto, detalhe, para, tom }: { n: number; texto: strin
   )
 }
 
-/**
- * Alerta em linha: ícone e cor pela gravidade (vermelho só quando vencido ou atrasado).
- * `acao` resolve o alerta ali mesmo (ex.: "Dar baixa" no lote vencido), sem passar pela tela.
- */
-function LinhaAlerta({
-  grave,
-  icone: Icone,
-  texto,
-  detalhe,
-  para,
-  acao,
-}: {
-  grave: boolean
-  icone: LucideIcon
-  texto: string
-  detalhe?: string
-  para: string
-  acao?: ReactNode
-}) {
-  return (
-    <li className="flex flex-wrap items-center gap-x-2 gap-y-1 py-0.5">
-      <Link to={para} className="-mx-2 flex min-w-0 flex-1 basis-56 gap-3 rounded-md px-2 py-2.5 text-sm hover:bg-surface-2">
-        <Icone className={cn('mt-0.5 size-5 shrink-0', grave ? 'text-danger' : 'text-warning')} aria-hidden />
-        <span className="min-w-0">
-          <span className={cn(detalhe && 'font-bold')}>{texto}</span>
-          {detalhe && <span className={cn('block', grave ? 'text-danger' : 'text-muted')}>{detalhe}</span>}
-          <span className="sr-only">{grave ? ' (urgente)' : ' (atenção)'}</span>
-        </span>
-      </Link>
-      {acao && <span className="ml-8 pb-2">{acao}</span>}
-    </li>
-  )
-}
-
 // ---------- Admin ----------
 
 function PainelAdmin() {
@@ -270,7 +199,6 @@ function PainelAdmin() {
       <PageHeader
         titulo={`${saudacao()}, ${usuario.nome.split(' ')[0]}`}
         tituloAba="Painel"
-        descricao="Administração do sistema. Você não tem acesso a dados clínicos."
         acoes={
           <LinkButton to="/configuracoes" icone={ICONE.configuracoes}>
             Configurações
@@ -286,7 +214,6 @@ function PainelAdmin() {
         <CardHeader
           id="t-aud"
           titulo="Atividade recente"
-          icone={<ICONE.auditoria className="size-5" aria-hidden />}
           acoes={
             <LinkButton to="/auditoria" variante="fantasma" tamanho="sm">
               Ver auditoria

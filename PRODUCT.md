@@ -50,6 +50,8 @@ APS, SISLOGLAB e SIMC; não substitui nenhum deles e não é prontuário.
 - Computador da UBS compartilhado entre profissionais: sessão bloqueia após 10 minutos sem uso e só volta com a
   senha da mesma conta; identidade de quem está conectado visível em todas as telas.
 - ACS usa o celular na rua: telefone clicável, endereço em destaque.
+- A UBS atende pessoas em situação de rua: o cadastro dispensa o endereço (Portaria GM/MS nº 940/2011) e guarda
+  onde a pessoa costuma ficar, que a busca ativa mostra no lugar do endereço.
 - Protocolos que o sistema segue: fluxogramas de testagem rápida do Ministério da Saúde (HIV com TR1/TR2 de
   fabricantes diferentes, sífilis treponêmico + VDRL, hepatites B/C); Nota Técnica CAIST/SMS (gestante com sífilis
   reagente trata no mesmo dia, benzilpenicilina benzatina 3 doses semanais); ficha de notificação do SINAN;

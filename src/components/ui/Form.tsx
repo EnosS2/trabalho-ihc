@@ -16,7 +16,7 @@ import { cn } from '@/lib/cn'
 import { dataBrParaIso, hojeISO, isoParaDataBr, mascararData } from '@/lib/datas'
 
 const controle =
-  'w-full min-h-11 rounded-md border border-border-strong bg-surface px-3 py-2 text-fg placeholder:text-muted/80 aria-[invalid=true]:border-danger aria-[invalid=true]:border-2 disabled:bg-surface-3 disabled:text-muted'
+  'w-full min-h-11 rounded-md border border-border-strong bg-surface px-3 py-2 text-fg placeholder:text-muted aria-[invalid=true]:border-danger aria-[invalid=true]:border-2 disabled:bg-surface-3 disabled:text-muted'
 
 /**
  * Campo acessível: rótulo visível sempre (nunca só placeholder), dica e erro ligados

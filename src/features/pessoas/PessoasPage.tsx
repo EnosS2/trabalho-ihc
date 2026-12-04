@@ -34,7 +34,6 @@ export default function PessoasPage() {
     <>
       <PageHeader
         titulo="Pessoas"
-        descricao="Usuários do SUS atendidos na UBS. Documentos aparecem mascarados nas listas (LGPD)."
         acoes={
           podeEditar && (
             <LinkButton to="/pessoas/nova" icone={UserPlus}>
@@ -70,6 +69,7 @@ export default function PessoasPage() {
               legenda="Pessoas cadastradas"
               linhas={data}
               chave={(l) => l.pessoa.id}
+              destino={(l) => `/pessoas/${l.pessoa.id}`}
               principal={(l) => (
                 <Link to={`/pessoas/${l.pessoa.id}`} className="font-bold text-primary hover:underline">
                   {nomeDeExibicao(l.pessoa)}
@@ -102,13 +102,12 @@ export default function PessoasPage() {
                   celula: (l) => (
                     <span className="flex flex-wrap gap-1">
                       {l.pessoa.gestante && <GestanteBadge />}
-                      {l.casosAtivos > 0 ? (
+                      {l.casosAtivos > 0 && (
                         <Badge tom="info" icone={ICONE.seguimento}>
                           {l.casosAtivos} em seguimento
                         </Badge>
-                      ) : (
-                        <span className="text-muted">—</span>
                       )}
+                      {l.casosAtivos === 0 && !l.pessoa.gestante && <span className="text-muted">—</span>}
                     </span>
                   ),
                 },

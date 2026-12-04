@@ -48,15 +48,12 @@ export function AppShell() {
         >
           <Outlet />
         </main>
-        <footer className="flex flex-col gap-1 border-t border-border px-4 py-4 text-center text-xs text-muted sm:px-6">
-          <p>Protótipo acadêmico de IHC, de Edgar Oliveira e Handriel Scheffer. Todos os dados exibidos são fictícios.</p>
+        <footer className="border-t border-border px-4 py-3 text-center text-xs text-muted sm:px-6">
           <p>
-            Data de referência da demonstração: <time dateTime={DATA_REFERENCIA_DEMO}>{formatarData(DATA_REFERENCIA_DEMO)}</time>. Prazos e
-            alertas são calculados como se hoje fosse esse dia.
-          </p>
-          <p>
-            Última atualização do site: <time dateTime={VERSAO.data}>{ultimaAtualizacao}</time>
-            {VERSAO.hash && <span className="tabular"> (versão {VERSAO.hash})</span>}
+            Protótipo de IHC (Edgar Oliveira e Handriel Scheffer), dados fictícios. Hoje na demonstração:{' '}
+            <time dateTime={DATA_REFERENCIA_DEMO}>{formatarData(DATA_REFERENCIA_DEMO)}</time>. Atualizado em{' '}
+            <time dateTime={VERSAO.data}>{ultimaAtualizacao}</time>
+            {VERSAO.hash && <span className="tabular"> ({VERSAO.hash})</span>}.
           </p>
         </footer>
       </div>

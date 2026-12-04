@@ -6,7 +6,6 @@
 import {
   Activity,
   BarChart3,
-  Baby,
   Bell,
   CalendarClock,
   CircleCheck,
@@ -43,7 +42,6 @@ export const ICONE = {
   auditoria: ShieldCheck,
   configuracoes: Settings,
   ajuda: LifeBuoy,
-  gestante: Baby,
   tratamento: Syringe,
   confirmatorio: TestTubes,
   prazo: CalendarClock,
@@ -72,7 +70,6 @@ export const SIGNIFICADO_ICONE: Record<NomeIcone, string> = {
   auditoria: 'Escudo: segurança e rastreabilidade (LGPD)',
   configuracoes: 'Engrenagem: parâmetros e usuários',
   ajuda: 'Boia: central de ajuda',
-  gestante: 'Bebê: gestante / transmissão vertical',
   tratamento: 'Seringa: dose ou tratamento',
   confirmatorio: 'Tubos de ensaio: exame confirmatório laboratorial',
   prazo: 'Calendário com relógio: prazo',

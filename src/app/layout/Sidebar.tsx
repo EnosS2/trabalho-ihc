@@ -2,33 +2,12 @@ import { X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import { useSessaoAtiva } from '@/app/sessao'
-import { NAVEGACAO, type ItemNav } from '@/app/navegacao'
-import { useBuscaAtiva, useEstoque, usePainelUbs } from '@/data/hooks'
+import { NAVEGACAO } from '@/app/navegacao'
 import { pode } from '@/domain/permissoes'
 import { cn } from '@/lib/cn'
 import { Acessibilidade } from './Acessibilidade'
 import { AlternarTema } from './AlternarTema'
 import { Logo } from './Logo'
-
-function useContadores() {
-  const { usuario } = useSessaoAtiva()
-  const painel = usePainelUbs(pode(usuario, 'caso.ver'))
-  const busca = useBuscaAtiva({ status: 'aberta' }, pode(usuario, 'busca.ver'))
-  const estoque = useEstoque(pode(usuario, 'estoque.ver'))
-  return {
-    pendenciasVencidas: painel.data?.resumo.pendenciasVencidas,
-    buscaAtiva: busca.data?.length,
-    notificacoes: painel.data?.resumo.notificacoesPendentes,
-    estoque: estoque.data?.alertas.length,
-  } satisfies Record<NonNullable<ItemNav['contador']>, number | undefined>
-}
-
-const ROTULO_CONTADOR: Record<NonNullable<ItemNav['contador']>, string> = {
-  pendenciasVencidas: 'pendências vencidas',
-  buscaAtiva: 'buscas abertas',
-  notificacoes: 'notificações pendentes',
-  estoque: 'alertas de estoque',
-}
 
 /**
  * Item ativo = aba da cor da página, encaixada no conteúdo (cantos côncavos em cima e embaixo):
@@ -79,7 +58,6 @@ function useAbaDeslizante(nav: RefObject<HTMLElement | null>, ativo: boolean) {
 
 function Navegacao({ aoNavegar, emGaveta }: { aoNavegar?: () => void; emGaveta?: boolean }) {
   const { usuario } = useSessaoAtiva()
-  const contadores = useContadores()
   const nav = useRef<HTMLElement>(null)
   const { pos, animar } = useAbaDeslizante(nav, !emGaveta)
   return (
@@ -103,7 +81,6 @@ function Navegacao({ aoNavegar, emGaveta }: { aoNavegar?: () => void; emGaveta?:
             <p className="mb-1 px-3 text-sm text-sidebar-fg/75">{grupo.titulo}</p>
             <ul className="flex flex-col gap-0.5">
               {itens.map((item) => {
-                const n = item.contador ? contadores[item.contador] : undefined
                 return (
                   <li key={item.para}>
                     <NavLink
@@ -120,27 +97,8 @@ function Navegacao({ aoNavegar, emGaveta }: { aoNavegar?: () => void; emGaveta?:
                         )
                       }
                     >
-                      {({ isActive }) => (
-                        <>
-                          <item.icone className="size-5 shrink-0" aria-hidden />
-                          <span className="flex-1">{item.rotulo}</span>
-                          {n ? (
-                            <span
-                              className={cn(
-                                'rounded-full px-2 text-xs font-bold tabular',
-                                item.contador === 'pendenciasVencidas'
-                                  ? 'bg-danger text-white dark:text-bg'
-                                  : isActive
-                                    ? 'bg-primary-soft text-primary-soft-fg'
-                                    : 'bg-white/15 text-white',
-                              )}
-                            >
-                              {n}
-                              <span className="sr-only"> {ROTULO_CONTADOR[item.contador!]}</span>
-                            </span>
-                          ) : null}
-                        </>
-                      )}
+                      <item.icone className="size-5 shrink-0" aria-hidden />
+                      <span className="flex-1">{item.rotulo}</span>
                     </NavLink>
                   </li>
                 )

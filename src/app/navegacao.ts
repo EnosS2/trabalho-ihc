@@ -7,8 +7,6 @@ export interface ItemNav {
   rotulo: string
   icone: LucideIcon
   permissao?: Permissao
-  /** Chave do contador exibido ao lado do item. */
-  contador?: 'pendenciasVencidas' | 'buscaAtiva' | 'notificacoes' | 'estoque'
   fim?: boolean
 }
 
@@ -31,15 +29,15 @@ export const NAVEGACAO: GrupoNav[] = [
   {
     titulo: 'Acompanhamento',
     itens: [
-      { para: '/seguimento', rotulo: 'Seguimento de casos', icone: ICONE.seguimento, permissao: 'caso.ver', contador: 'pendenciasVencidas' },
-      { para: '/busca-ativa', rotulo: 'Busca ativa', icone: ICONE.buscaAtiva, permissao: 'busca.ver', contador: 'buscaAtiva' },
-      { para: '/notificacoes', rotulo: 'Notificações', icone: ICONE.notificacoes, permissao: 'notificacao.ver', contador: 'notificacoes' },
+      { para: '/seguimento', rotulo: 'Seguimento de casos', icone: ICONE.seguimento, permissao: 'caso.ver' },
+      { para: '/busca-ativa', rotulo: 'Busca ativa', icone: ICONE.buscaAtiva, permissao: 'busca.ver' },
+      { para: '/notificacoes', rotulo: 'Notificações', icone: ICONE.notificacoes, permissao: 'notificacao.ver' },
     ],
   },
   {
     titulo: 'Gestão',
     itens: [
-      { para: '/estoque', rotulo: 'Estoque de testes', icone: ICONE.estoque, permissao: 'estoque.ver', contador: 'estoque' },
+      { para: '/estoque', rotulo: 'Estoque de testes', icone: ICONE.estoque, permissao: 'estoque.ver' },
       { para: '/indicadores', rotulo: 'Indicadores', icone: ICONE.indicadores, permissao: 'indicadores.ubs' },
     ],
   },
