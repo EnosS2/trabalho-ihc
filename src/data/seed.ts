@@ -82,6 +82,8 @@ const UBS_DEF: [string, string, string][] = [
 ]
 
 export const UBS_DEMO = 'ubs-gloria'
+const LIMITE_GESTANTES_DEMO = 30
+const GESTANTES_VITRINE = 3
 
 export function gerarBancoDemo(hoje: ISODate = hojeISO()): Banco {
   const rand = mulberry32(20260924)
@@ -309,9 +311,9 @@ export function gerarBancoDemo(hoje: ISODate = hojeISO()): Banco {
   }
 
   const MOTIVOS: [MotivoTestagem, number][] = [
-    ['pre_natal', 0.28],
+    ['pre_natal', 0.05],
     ['parceria_gestante', 0.08],
-    ['demanda_espontanea', 0.3],
+    ['demanda_espontanea', 0.53],
     ['exposicao_risco', 0.1],
     ['prep_pep', 0.06],
     ['sintomas', 0.06],
@@ -326,6 +328,7 @@ export function gerarBancoDemo(hoje: ISODate = hojeISO()): Banco {
   }
 
   const casosGerados: Caso[] = []
+  let vagasPreNatal = LIMITE_GESTANTES_DEMO - GESTANTES_VITRINE
   for (let offset = -180; offset <= -1; offset++) {
     const data = dia(offset)
     const diaSemana = new Date(`${data}T12:00:00`).getDay()
@@ -333,11 +336,13 @@ export function gerarBancoDemo(hoje: ISODate = hojeISO()): Banco {
     for (const ubs of banco.ubs) {
       const n = (chance(0.45) ? 1 : 0) + (chance(0.15) ? 1 : 0)
       for (let k = 0; k < n; k++) {
-        const motivo = sorteiaMotivo()
+        const motivoSorteado = sorteiaMotivo()
+        const motivo = motivoSorteado === 'pre_natal' && vagasPreNatal === 0 ? 'demanda_espontanea' : motivoSorteado
         let pessoa: Pessoa
         let gestante = false
         let ig: number | undefined
         if (motivo === 'pre_natal') {
+          vagasPreNatal--
           ig = int(6, 34)
           const dum = somarDias(data, -ig * 7)
           pessoa = novaPessoa(ubs, 'F', 16, 42, data, { dum: chance(0.1) ? undefined : dum, gestante: somarDias(dum, 280) > hoje })

@@ -14,6 +14,13 @@ describe('seed de demonstração', () => {
     expect(outro.casos.length).toBe(banco.casos.length)
   })
 
+  it('gera no máximo 30 gestantes, incluindo os cenários-vitrine', () => {
+    const demo = gerarBancoDemo()
+    expect(demo.pessoas.filter((p) => p.gestante)).toHaveLength(30)
+    const gestantesTestadas = new Set(demo.testagens.filter((t) => t.gestante).map((t) => t.pessoaId))
+    expect(gestantesTestadas.size).toBe(30)
+  })
+
   it('nunca deixa estoque negativo e fecha saldo com movimentações', () => {
     for (const l of banco.lotes) {
       expect(l.quantidadeAtual).toBeGreaterThanOrEqual(0)
