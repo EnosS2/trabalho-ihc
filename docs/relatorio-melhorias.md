@@ -33,7 +33,7 @@ A professora apontou que nenhum perfil mostrava nome e motivo. Até então, a p�
 | Gestão e vigilância | Beatriz Rocha | Não deixar kit vencer nem faltar, notificar no prazo, prestar contas da unidade e comparar UBS e territórios só com números agregados |
 | Administração | Paula Schmitt | Liberar e bloquear acessos, ajustar prazos e conferir na auditoria quem fez o quê |
 
-Essas informações aparecem na página "Perfis de acesso" (menu do usuário, "O que muda em cada perfil?"), no próprio menu do usuário, que mostra o motivo do perfil em uso, e no Guia de interface. O motivo também ajuda a explicar as restrições. A agente comunitária, por exemplo, precisa do endereço da pessoa para ir até ela, mas não precisa saber o diagnóstico.
+Essas informações aparecem na página "Perfis de acesso" (menu do usuário, "O que muda em cada perfil?") e no Guia de interface. O motivo também ajuda a explicar as restrições. A agente comunitária, por exemplo, precisa do endereço da pessoa para ir até ela, mas não precisa saber o diagnóstico.
 
 ### Como garantir que o perfil é de quem está acessando
 
@@ -85,12 +85,12 @@ As ações que levantamos com a turma na aula de 09/11 já estão no protótipo:
 | Sino de alertas na barra superior, conforme o perfil | Ao lado do nome do usuário (equipe ou gestão); "Limpar" esconde o que já foi visto |
 | Próxima ação e prazo em destaque | Cartões do Seguimento e página da pessoa |
 | Botão "Dar baixa" no próprio alerta de lote vencido | Sino, entrando como gestão |
-| Data fixa nos dados de demonstração | Rodapé |
+| Data fixa nos dados de demonstração | Fim da Central de ajuda |
 
 ## 4. Sugestão de roteiro para conferir
 
 1. Entre como Ana Paula (`ana.ribeiro@demo.poa` / `equipe123`) e repare no nome e no perfil no alto da tela. No celular, eles ficam na faixa abaixo da barra.
-2. Abra o menu do usuário. Ele mostra o motivo de uso, não tem mais troca de perfil e tem a opção "Bloquear tela".
+2. Abra o menu do usuário. Ele mostra nome, cargo e perfil, não tem mais troca de perfil e tem a opção "Bloquear tela".
 3. Bloqueie a tela e tente a senha `gestao123`, que é de outra conta. Ela será recusada. Com `equipe123`, a tela volta onde estava.
 4. Em "O que muda em cada perfil?", veja os cartões com nome e motivo. O botão "Sair e entrar como Beatriz" pede a senha dela.
 5. No Seguimento, abra um caso de sífilis em tratamento para ver a evolução clínica, o gráfico do VDRL e o quadro de quem vê o caso.

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
 import { DataTable } from '@/components/ui/DataTable'
 import { Dialog } from '@/components/ui/Dialog'
-import { Aviso, Carregando, EstadoErro, EstadoVazio } from '@/components/ui/Feedback'
+import { Carregando, EstadoErro, EstadoVazio } from '@/components/ui/Feedback'
 import { Field, Input, InputData, RadioCards, Select, Textarea } from '@/components/ui/Form'
 import { Medidor, PageHeader } from '@/components/ui/Layout'
 import { TabPanel, Tabs } from '@/components/ui/Tabs'
@@ -59,7 +59,6 @@ function DialogoEntrada({ aberto, aoFechar }: { aberto: boolean; aoFechar: () =>
       aberto={aberto}
       aoFechar={aoFechar}
       titulo="Registrar entrada de lote"
-      descricao="Confira os dados na caixa do kit."
       alteracoesPendentes={Object.values(f).some((v) => v !== '')}
       rodape={
         <>
@@ -383,10 +382,6 @@ export default function EstoquePage() {
                       Baixar CSV para o SISLOGLAB
                     </Button>
                   </div>
-                  <Aviso tom="info">
-                    Quantitativos agregados por kit no formato do boletim mensal. Os números são calculados das testagens e
-                    movimentações, sem contagem manual.
-                  </Aviso>
                   {fech.data && (
                     <Card>
                       <CardHeader titulo={`${fech.data.ubs.nome}, ${formatarMes(mesFech).toLowerCase()}`} descricao={`CNES ${fech.data.ubs.cnes}`} />

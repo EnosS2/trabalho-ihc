@@ -3,7 +3,7 @@ import { ICONE } from '@/components/icones'
 import { Badge } from '@/components/ui/Badge'
 import { Card, CardBody } from '@/components/ui/Card'
 import { DataTable } from '@/components/ui/DataTable'
-import { Aviso, Carregando, EstadoErro, EstadoVazio } from '@/components/ui/Feedback'
+import { Carregando, EstadoErro, EstadoVazio } from '@/components/ui/Feedback'
 import { Field, Select } from '@/components/ui/Form'
 import { PageHeader } from '@/components/ui/Layout'
 import { useAuditoria, useReferencias } from '@/data/hooks'
@@ -37,10 +37,6 @@ export default function AuditoriaPage() {
       <PageHeader
         titulo="Auditoria"
       />
-      <Aviso tom="info" className="mb-6" icone={ICONE.auditoria} titulo="Rastreabilidade (LGPD)">
-        Toda criação, alteração e visualização de dados pessoais fica registrada com autor, data e hora. Os registros não
-        podem ser editados nem apagados.
-      </Aviso>
       <Card>
         <CardBody className="pt-5">
           <div className="mb-4 grid max-w-2xl gap-3 sm:grid-cols-2">

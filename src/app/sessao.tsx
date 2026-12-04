@@ -103,7 +103,7 @@ export function ExigePermissao({ permissao, children }: { permissao: Permissao; 
         <ICONE.auditoria className="size-10 text-muted" aria-hidden />
         <h1 className="text-2xl font-bold">Acesso restrito</h1>
         <p className="text-muted">
-          Seu perfil não tem permissão para esta área. Se precisar de acesso, fale com a responsável técnica da UBS ou
+          Seu perfil não tem permissão para esta área. Se precisar de acesso, fale com a gestão da UBS ou
           com o suporte.
         </p>
         <LinkButton to="/" variante="secundario">

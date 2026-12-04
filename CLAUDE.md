@@ -46,8 +46,8 @@ Caminhos relativos a `src/`. Atualize esta seção ao criar, mover ou renomear a
 **App e layout**
 - `app/router.tsx` — rotas e permissão por rota. `app/navegacao.ts` — itens e grupos do menu lateral.
 - `app/sessao.tsx` — sessão demo (sem sessão → `/entrar`; bloqueada → `TelaBloqueada` por cima), `useBloqueioPorInatividade`, `usePode`, bloqueio por permissão. `app/preferencias.tsx` — fonte, alto contraste, tema, animações.
-- `app/versao.ts` — versão no rodapé (data do último commit, injetada pelo `vite.config.ts`).
-- `app/layout/` — `AppShell` (estrutura + rodapé com a data de referência), `Sidebar`, `Topbar` (identidade do usuário em todas as telas, menu do usuário, bloquear tela, sair), `TelaBloqueada` (desbloqueio com a senha da mesma conta), `Identidade` (`Avatar`, `perfilELotacao`), `SinoAlertas` (sino da barra superior, fonte única de alertas, com "Limpar"), `Suspenso` (painel suspenso do sino e do menu do usuário), `BuscaGlobal` (busca de pessoas, atalho `/`; escondida nas listas que têm busca própria), `Acessibilidade`, `AlternarTema`, `Logo`.
+- `app/versao.ts` — versão mostrada no fim da Central de ajuda (data do último commit, injetada pelo `vite.config.ts`).
+- `app/layout/` — `AppShell` (estrutura, sem rodapé), `Sidebar`, `Topbar` (identidade do usuário em todas as telas, menu do usuário, bloquear tela, sair), `TelaBloqueada` (desbloqueio com a senha da mesma conta), `Identidade` (`Avatar`, `perfilELotacao`), `SinoAlertas` (sino da barra superior, fonte única de alertas, com "Limpar"), `Suspenso` (painel suspenso do sino e do menu do usuário), `BuscaGlobal` (busca de pessoas, atalho `/`; escondida nas listas que têm busca própria), `Acessibilidade`, `AlternarTema`, `Logo`.
 
 **Design system (`components/`)**
 - `ui/Form.tsx` — `Field` (rótulo/dica/erro), `GrupoCampos`, `Input`, `InputData` (dd/mm/aaaa), `InputSenha`, `Select`, `Textarea`, `Checkbox`, `RadioCards`, `Segmented`.

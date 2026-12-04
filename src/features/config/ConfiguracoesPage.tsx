@@ -91,14 +91,14 @@ function DialogoUsuario({ usuario, aoFechar }: { usuario: Usuario | 'novo' | nul
           </Field>
         )}
         {f.perfil === 'equipe' && (
-          <Field label="Microárea" dica="Só para agente comunitário: a busca ativa abre nesta microárea.">
+          <Field label="Microárea (só agente comunitário)">
             <Select value={f.microareaId ?? ''} onChange={(e) => setF({ ...f, microareaId: e.target.value })}>
               <option value="">Nenhuma</option>
               {refs.data?.microareas.filter((m) => m.ubsId === f.ubsId).map((m) => <option key={m.id} value={m.id}>{m.descricao}</option>)}
             </Select>
           </Field>
         )}
-        <Checkbox className="sm:col-span-2" label="Usuário ativo" descricao="Usuários inativos não conseguem entrar." checked={f.ativo} onChange={(e) => setF({ ...f, ativo: e.target.checked })} />
+        <Checkbox className="sm:col-span-2" label="Usuário ativo" checked={f.ativo} onChange={(e) => setF({ ...f, ativo: e.target.checked })} />
       </div>
     </Dialog>
   )

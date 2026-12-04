@@ -182,7 +182,6 @@ export default function PessoaDetalhePage() {
                 { rotulo: 'Microárea', valor: microarea?.descricao ?? 'Fora de área' },
               ]}
             />
-            <p className="mt-4 text-xs text-muted">O acesso a este cadastro foi registrado na auditoria (LGPD).</p>
           </CardBody>
         </Card>
       </div>

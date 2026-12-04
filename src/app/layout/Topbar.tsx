@@ -3,11 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { usePode, useSessaoAtiva } from '@/app/sessao'
 import { useToast } from '@/components/ui/Toast'
 import { useBloquearSessao, useSair } from '@/data/hooks'
-import { MINUTOS_PARA_BLOQUEIO } from '@/domain/parametros'
-import { NIVEL_ACESSO } from '@/domain/permissoes'
-import { PERSONA } from '@/domain/personas'
 import { PERFIL_ROTULO } from '@/domain/rotulos'
-import { formatarDataHora } from '@/lib/datas'
 import { BuscaGlobal } from './BuscaGlobal'
 import { Avatar, perfilELotacao } from './Identidade'
 import { Logo } from './Logo'
@@ -79,20 +75,9 @@ export function Topbar({ aoAbrirMenu }: { aoAbrirMenu: () => void }) {
                     <p className="text-sm break-all text-muted">{usuario.email}</p>
                   </div>
                 </div>
-                <div className="rounded-lg bg-surface-2 p-3 text-sm">
-                  <p className="font-bold">
-                    {PERFIL_ROTULO[usuario.perfil]}, nível {NIVEL_ACESSO[usuario.perfil].nivel}
-                  </p>
-                  <p className="text-muted">Escopo: {NIVEL_ACESSO[usuario.perfil].escopo}</p>
-                  <p className="text-muted">{contexto}</p>
-                  <p className="mt-2 text-muted">
-                    <span className="font-bold text-fg">Motivo de uso: </span>
-                    {PERSONA[usuario.perfil].motivo}
-                  </p>
-                </div>
-                <p className="text-xs text-muted">
-                  Conectado desde {formatarDataHora(sessao.desde)}. O perfil vem da sua conta e só a administração pode mudá-lo. A tela
-                  bloqueia após {MINUTOS_PARA_BLOQUEIO} minutos sem uso.
+                <p className="rounded-lg bg-surface-2 p-3 text-sm">
+                  <span className="block font-bold">{PERFIL_ROTULO[usuario.perfil]}</span>
+                  <span className="block text-muted">{contexto}</span>
                 </p>
                 <Link
                   to="/perfis"
@@ -111,7 +96,6 @@ export function Topbar({ aoAbrirMenu }: { aoAbrirMenu: () => void }) {
                   className="flex min-h-11 items-center gap-2 rounded-lg border-t border-border px-2 pt-1 text-left text-sm font-bold text-primary hover:underline"
                 >
                   <Lock className="size-4" aria-hidden /> Bloquear tela
-                  <span className="ml-auto text-xs font-normal text-muted">ao sair do computador</span>
                 </button>
                 <button
                   type="button"
@@ -128,7 +112,6 @@ export function Topbar({ aoAbrirMenu }: { aoAbrirMenu: () => void }) {
                   className="flex min-h-11 items-center gap-2 rounded-lg border-t border-border px-2 pt-1 text-left text-sm font-bold text-danger hover:underline"
                 >
                   <LogOut className="size-4" aria-hidden /> Sair
-                  <span className="ml-auto text-xs font-normal text-muted">para entrar com outra conta</span>
                 </button>
               </div>
             )}

@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { useBloqueioPorInatividade, useSessaoAtiva } from '@/app/sessao'
-import { ultimaAtualizacao, VERSAO } from '@/app/versao'
-import { DATA_REFERENCIA_DEMO, formatarData } from '@/lib/datas'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
 
@@ -48,14 +46,6 @@ export function AppShell() {
         >
           <Outlet />
         </main>
-        <footer className="border-t border-border px-4 py-3 text-center text-xs text-muted sm:px-6">
-          <p>
-            Protótipo de IHC (Edgar Oliveira e Handriel Scheffer), dados fictícios. Hoje na demonstração:{' '}
-            <time dateTime={DATA_REFERENCIA_DEMO}>{formatarData(DATA_REFERENCIA_DEMO)}</time>. Atualizado em{' '}
-            <time dateTime={VERSAO.data}>{ultimaAtualizacao}</time>
-            {VERSAO.hash && <span className="tabular"> ({VERSAO.hash})</span>}.
-          </p>
-        </footer>
       </div>
     </div>
   )

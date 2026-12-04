@@ -188,7 +188,7 @@ function DialogoAcao({ tipo, detalhe, aoFechar }: { tipo: TipoDialogo; detalhe: 
   }
 
   const campoData = (
-    <Field label="Data" obrigatorio dica="Não pode ser futura." erro={erroDe('data')}>
+    <Field label="Data" obrigatorio erro={erroDe('data')}>
       <InputData
         value={data}
         max={hoje}
@@ -288,7 +288,7 @@ function DialogoAcao({ tipo, detalhe, aoFechar }: { tipo: TipoDialogo; detalhe: 
     )
   if (tipo === 'parceria')
     conteudo = (
-      <Field label="Nome ou identificação" obrigatorio dica="Use apenas o necessário para a convocação." erro={erroDe('texto')}>
+      <Field label="Nome ou identificação" obrigatorio erro={erroDe('texto')}>
         <Input
           value={texto}
           onChange={(e) => {
@@ -328,7 +328,7 @@ function DialogoAcao({ tipo, detalhe, aoFechar }: { tipo: TipoDialogo; detalhe: 
     )
   if (tipo === 'anotar')
     conteudo = (
-      <Field label="Anotação" obrigatorio dica="Registre fatos relevantes ao cuidado. Fica visível para a equipe da UBS." erro={erroDe('texto')}>
+      <Field label="Anotação" obrigatorio erro={erroDe('texto')}>
         <Textarea
           value={texto}
           onChange={(e) => {
@@ -475,10 +475,6 @@ function CartaoNotificacao({ d }: { d: CasoDetalhe }) {
             </Button>
           )}
         </div>
-        {n && n.status === 'pendente' && podeEnviar && !c.pronta && (
-          <p className="text-sm text-muted">Para registrar o envio, complete os campos que faltam.</p>
-        )}
-        {n && n.status === 'pendente' && !podeEnviar && <p className="text-xs text-muted">O envio é registrado pela gestão da UBS.</p>}
       </CardBody>
       <Dialog
         aberto={aberto}

@@ -169,7 +169,7 @@ export function PessoaFormulario({
         <Field label="Nome completo" obrigatorio erro={errors.nome?.message} className="sm:col-span-2">
           <Input autoComplete="off" {...register('nome')} />
         </Field>
-        <Field label="Nome social" dica="Como a pessoa prefere ser chamada." erro={errors.nomeSocial?.message}>
+        <Field label="Nome social" erro={errors.nomeSocial?.message}>
           <Input autoComplete="off" {...register('nomeSocial')} />
         </Field>
         {/* O Controller fica por fora: o <Field> liga rótulo, dica e erro ao filho direto (o campo). */}
@@ -195,10 +195,10 @@ export function PessoaFormulario({
         <Field label="Nome da mãe" erro={errors.nomeMae?.message}>
           <Input autoComplete="off" {...register('nomeMae')} />
         </Field>
-        <Field label="Cartão Nacional de Saúde (CNS)" dica="15 dígitos." erro={errors.cns?.message}>
+        <Field label="Cartão Nacional de Saúde (CNS)" erro={errors.cns?.message}>
           <Input inputMode="numeric" className="tabular" maxLength={18} {...register('cns')} />
         </Field>
-        <Field label="CPF" dica="Se não houver CNS." erro={errors.cpf?.message}>
+        <Field label="CPF" erro={errors.cpf?.message}>
           <Input inputMode="numeric" className="tabular" maxLength={14} {...register('cpf')} />
         </Field>
       </GrupoCampos>
@@ -230,7 +230,7 @@ export function PessoaFormulario({
         <Field label="Telefone com DDD" erro={errors.telefone?.message}>
           <Input type="tel" inputMode="tel" autoComplete="off" {...register('telefone')} />
         </Field>
-        <Field label="Microárea" dica="Define qual ACS fará a busca ativa.">
+        <Field label="Microárea">
           <Select {...register('microareaId')}>
             <option value="">Fora de área / não definida</option>
             {microareas.map((m) => (
@@ -242,12 +242,11 @@ export function PessoaFormulario({
         </Field>
         <Checkbox
           label="Pessoa em situação de rua"
-          descricao="Dispensa o endereço."
           className="sm:col-span-2"
           {...register('situacaoDeRua')}
         />
         {situacaoDeRua ? (
-          <Field label="Onde costuma ficar" dica="Praça, marquise, abrigo. Ajuda na busca ativa." className="sm:col-span-2">
+          <Field label="Onde costuma ficar (praça, marquise, abrigo)" className="sm:col-span-2">
             <Input autoComplete="off" {...register('pontoReferencia')} />
           </Field>
         ) : (

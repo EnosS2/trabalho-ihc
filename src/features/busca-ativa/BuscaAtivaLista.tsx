@@ -92,7 +92,7 @@ function DialogoTentativa({ tarefa, aoFechar }: { tarefa: TarefaResumo | null; a
             ))}
           </Select>
         </Field>
-        <Field label="Observação" dica="Ex.: melhor horário, novo endereço, pessoa de referência.">
+        <Field label="Observação">
           <Textarea value={obs} onChange={(e) => setObs(e.target.value)} maxLength={400} />
         </Field>
       </div>

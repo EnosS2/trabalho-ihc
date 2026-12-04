@@ -2,7 +2,6 @@ import { Lock, LogOut, Unlock } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/Button'
-import { Aviso } from '@/components/ui/Feedback'
 import { Field, InputSenha } from '@/components/ui/Form'
 import type { Sessao } from '@/data/api'
 import { useDesbloquearSessao, useSair } from '@/data/hooks'
@@ -134,9 +133,6 @@ export function TelaBloqueada({ sessao }: { sessao: Sessao }) {
             </Button>
           </div>
         </div>
-        <Aviso tom="info" className="mt-6" titulo="Protótipo">
-          A senha é a da tela de login (acessos de demonstração).
-        </Aviso>
       </div>
     </dialog>
   )

@@ -36,7 +36,6 @@ function PainelAcessibilidade() {
       <label className="flex cursor-pointer items-center justify-between gap-3">
         <span>
           <span className="block font-bold">Alto contraste</span>
-          <span className="text-sm text-muted">Preto sobre branco, bordas fortes</span>
         </span>
         <input
           type="checkbox"
@@ -49,7 +48,6 @@ function PainelAcessibilidade() {
       <label className="flex cursor-pointer items-center justify-between gap-3">
         <span>
           <span className="block font-bold">Reduzir animações</span>
-          <span className="text-sm text-muted">Remove transições e movimentos</span>
         </span>
         <input
           type="checkbox"

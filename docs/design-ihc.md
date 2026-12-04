@@ -116,8 +116,8 @@ Cada perfil entra num **painel próprio** com as tarefas do dia, sem telas que n
     caso fica numa caixa própria (o que fazer em negrito, prazo e data limite), com fundo vermelho se vencida
     e âmbar se faltam até 2 dias.
   - **Data de referência fixa:** o "hoje" da demonstração é 09/11/2026 (`DATA_REFERENCIA_DEMO` em
-    `src/lib/datas.ts`). Quem abre o protótipo em qualquer dia vê os mesmos dados, prazos e alertas; o rodapé
-    informa a data.
+    `src/lib/datas.ts`). Quem abre o protótipo em qualquer dia vê os mesmos dados, prazos e alertas; a data e a
+    versão aparecem no fim da Central de ajuda (não há rodapé).
 
 ### Princípios de Gestalt aplicados
 | Princípio | Onde |

@@ -111,11 +111,6 @@ export default function LoginPage() {
                 <InputSenha value={senha} onChange={setSenha} autoFocus={Boolean(estado?.email)} />
               </Field>
 
-              {estado?.nome && !entrar.isError && (
-                <Aviso tom="info">
-                  Para entrar como {estado.nome}, digite a senha dessa conta. O perfil vem da conta: não dá para escolher outro sem a senha dele.
-                </Aviso>
-              )}
 
               {entrar.isError && (
                 <div role="alert">
@@ -185,10 +180,6 @@ export default function LoginPage() {
           </section>
         </div>
 
-        <Aviso tom="info" className="mt-6" titulo="Dados fictícios">
-          Todas as pessoas, unidades, usuários e senhas foram gerados para demonstração e não correspondem a pessoas
-          reais. Os dados ficam apenas no seu navegador.
-        </Aviso>
       </main>
     </div>
   )

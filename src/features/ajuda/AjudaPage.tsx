@@ -1,5 +1,7 @@
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router'
+import { ultimaAtualizacao, VERSAO } from '@/app/versao'
+import { DATA_REFERENCIA_DEMO, formatarData } from '@/lib/datas'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
 import { Aviso } from '@/components/ui/Feedback'
 import { PageHeader } from '@/components/ui/Layout'
@@ -117,7 +119,10 @@ export default function AjudaPage() {
       </div>
       {/* Documentação do projeto: útil para quem avalia o protótipo, não para o atendimento. */}
       <p className="mt-6 text-sm text-muted">
-        Sobre o projeto:{' '}
+        Protótipo de IHC (Edgar Oliveira e Handriel Scheffer), dados fictícios. Data da demonstração:{' '}
+        <time dateTime={DATA_REFERENCIA_DEMO}>{formatarData(DATA_REFERENCIA_DEMO)}</time>. Versão de{' '}
+        <time dateTime={VERSAO.data}>{ultimaAtualizacao}</time>
+        {VERSAO.hash && <span className="tabular"> ({VERSAO.hash})</span>}.{' '}
         <Link to="/ajuda/guia-de-interface" className="font-bold text-primary hover:underline">
           Guia de interface
         </Link>

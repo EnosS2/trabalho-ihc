@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router'
 import { useSessaoAtiva } from '@/app/sessao'
 import { Avatar } from '@/app/layout/Identidade'
 import { Button } from '@/components/ui/Button'
-import { Aviso, Carregando } from '@/components/ui/Feedback'
+import { Carregando } from '@/components/ui/Feedback'
 import { PageHeader } from '@/components/ui/Layout'
 import { useUsuariosDemo } from '@/data/hooks'
 import { MINUTOS_PARA_BLOQUEIO } from '@/domain/parametros'
@@ -128,10 +128,6 @@ export default function PerfisPage() {
         })}
       </ul>
 
-      <Aviso tom="info" className="mt-6" titulo="Dados fictícios">
-        Todas as pessoas, unidades e números exibidos foram gerados para demonstração e não correspondem a pessoas reais. Os dados
-        ficam apenas no seu navegador.
-      </Aviso>
     </>
   )
 }

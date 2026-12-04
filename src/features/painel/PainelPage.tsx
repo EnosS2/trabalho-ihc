@@ -5,7 +5,7 @@ import { ICONE } from '@/components/icones'
 import { GraficoBarras } from '@/components/graficos/GraficoBarras'
 import { LinkButton } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
-import { Aviso, Carregando, EstadoErro } from '@/components/ui/Feedback'
+import { Carregando, EstadoErro } from '@/components/ui/Feedback'
 import { Segmented } from '@/components/ui/Form'
 import { PageHeader, Resumo, Stat } from '@/components/ui/Layout'
 import { useAuditoria, usePainelUbs, useUsuarios } from '@/data/hooks'
@@ -42,9 +42,6 @@ function PainelAgenteComunitario() {
         tituloAba="Painel"
         descricao={[microarea?.descricao, ubs?.nome].filter(Boolean).join(', ')}
       />
-      <Aviso tom="info" className="mb-4" titulo="Sigilo">
-        Você vê só que há um retorno pendente, não o motivo clínico. Oriente a pessoa a procurar a equipe de enfermagem.
-      </Aviso>
       <BuscaAtivaLista />
     </>
   )

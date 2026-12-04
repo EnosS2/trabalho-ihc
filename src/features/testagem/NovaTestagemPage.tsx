@@ -67,7 +67,7 @@ function PassoPessoa({ selecionada, aoSelecionar }: { selecionada?: Pessoa; aoSe
         }
       />
       <CardBody className="flex flex-col gap-4">
-        <Field label="Buscar pessoa" dica="Digite ao menos 3 letras do nome ou 4 dígitos do documento.">
+        <Field label="Buscar pessoa">
           <div className="relative">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted" aria-hidden />
             <Input type="search" value={termo} onChange={(e) => setTermo(e.target.value)} className="pl-10" autoFocus />
@@ -93,7 +93,7 @@ function PassoPessoa({ selecionada, aoSelecionar }: { selecionada?: Pessoa; aoSe
           <fieldset>
             <legend className="sr-only">Resultados da busca</legend>
             {!atraso.trim() ? (
-              <p className="mb-2 text-sm text-muted">Pessoas testadas mais recentemente. Busque para encontrar outras.</p>
+              <p className="mb-2 text-sm text-muted">Testadas recentemente</p>
             ) : (
               data.length > MAX_RESULTADOS && (
                 <p className="mb-2 text-sm text-muted">
@@ -415,7 +415,6 @@ export default function NovaTestagemPage() {
   }, [testes, interpretacoes, lotes.data])
   const fluxoCompleto = testagemConcluida(interpretacoes)
   const sifilisGestanteReagente = gestante && interpretacoes.some((i) => i.agravo === 'sifilis' && i.conclusao === 'reagente')
-  const abreCasos = interpretacoes.filter((i) => i.abreCaso)
 
   // Impede sair sem querer com dados preenchidos (prevenção de perda de dados): o beforeunload cobre
   // fechar/recarregar a aba; o useBlocker cobre a navegação dentro do app (menu, logo, trilha, Cancelar).
@@ -548,7 +547,6 @@ export default function NovaTestagemPage() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <Checkbox
                   label="Gestante"
-                  descricao="Altera a conduta: sífilis reagente é tratada hoje."
                   checked={gestante}
                   onChange={(e) => setGestante(e.target.checked)}
                 />
@@ -561,7 +559,6 @@ export default function NovaTestagemPage() {
             )}
             <Checkbox
               label="Exposição de risco nos últimos 30 dias"
-              descricao="Ativa o alerta de janela imunológica para resultados não reagentes."
               checked={exposicao}
               onChange={(e) => setExposicao(e.target.checked)}
             />
@@ -685,13 +682,7 @@ export default function NovaTestagemPage() {
                   </ul>
                 </div>
               ))}
-              {abreCasos.length > 0 && (
-                <Aviso tom="info" titulo="O que acontece ao finalizar">
-                  {abreCasos.length === 1 ? 'Será aberto 1 caso' : `Serão abertos ${abreCasos.length} casos`} com prazos de coleta, tratamento e notificação. Se a pessoa não
-                  voltar no prazo, o ACS da microárea recebe a busca ativa.
-                </Aviso>
-              )}
-              <Field label="Observações" dica="Não registre informações que não sejam necessárias ao cuidado.">
+              <Field label="Observações">
                 <Textarea value={observacoes} onChange={(e) => setObservacoes(e.target.value)} maxLength={500} />
               </Field>
             </CardBody>
