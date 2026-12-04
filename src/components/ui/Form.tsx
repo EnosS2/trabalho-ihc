@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronDown, CircleX, Eye, EyeOff } from 'lucide-react'
+import { CalendarDays, ChevronDown, CircleHelp, CircleX, Eye, EyeOff } from 'lucide-react'
 import {
   cloneElement,
   isValidElement,
@@ -345,6 +345,7 @@ export function RadioCards<T extends string>({
   colunas = 3,
   legendaVisivel = true,
   erro,
+  ajuda,
 }: {
   legenda: ReactNode
   nome: string
@@ -354,11 +355,51 @@ export function RadioCards<T extends string>({
   colunas?: 2 | 3 | 4
   legendaVisivel?: boolean
   erro?: string
+  /** Explicação das opções, aberta por um botão "?" ao lado da legenda (em vez de texto em cada cartão). */
+  ajuda?: { rotulo: string; conteudo: ReactNode }
 }) {
   const grid = { 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3', 4: 'sm:grid-cols-2 lg:grid-cols-4' }[colunas]
+  const [ajudaAberta, setAjudaAberta] = useState(false)
+  const ajudaId = useId()
   return (
     <fieldset>
-      <legend className={cn('mb-2 text-sm font-bold', !legendaVisivel && 'sr-only')}>{legenda}</legend>
+      <legend className={cn('mb-2 text-sm font-bold', !legendaVisivel && 'sr-only', ajuda && 'flex items-center gap-1')}>
+        {legenda}
+        {ajuda && (
+          <button
+            type="button"
+            aria-label={ajuda.rotulo}
+            aria-expanded={ajudaAberta}
+            aria-controls={ajudaId}
+            onClick={() => setAjudaAberta((a) => !a)}
+            // Círculo visível do tamanho do ícone (não invade a linha nem o painel); a área de toque de 44px
+            // fica num pseudo-elemento invisível em volta.
+            className={cn(
+              'relative inline-flex size-7 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary-soft',
+              'after:absolute after:-inset-2 after:content-[""]',
+              ajudaAberta && 'bg-primary-soft',
+            )}
+          >
+            <CircleHelp className="size-5" aria-hidden />
+          </button>
+        )}
+      </legend>
+      {ajuda && (
+        // Abre deslizando (linha da grade de 0fr a 1fr). Fechado, sai da leitura e do Tab (inert).
+        <div
+          id={ajudaId}
+          inert={!ajudaAberta}
+          aria-hidden={!ajudaAberta}
+          className={cn(
+            'grid transition-[grid-template-rows,opacity] duration-250 ease-[cubic-bezier(0.33,1,0.68,1)]',
+            ajudaAberta ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+          )}
+        >
+          <div className="overflow-hidden">
+            <div className="mb-3 rounded-lg border border-border bg-surface p-3 text-sm">{ajuda.conteudo}</div>
+          </div>
+        </div>
+      )}
       <div className={cn('grid grid-cols-1 gap-2', grid)}>
         {opcoes.map((o) => {
           const selecionado = valor === o.valor

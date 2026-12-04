@@ -51,7 +51,7 @@ Caminhos relativos a `src/`. Atualize esta seção ao criar, mover ou renomear a
 - `app/layout/` — `AppShell` (estrutura, sem rodapé), `Sidebar`, `Topbar` (identidade do usuário em todas as telas, menu do usuário, bloquear tela, sair), `TelaBloqueada` (desbloqueio com a senha da mesma conta), `Identidade` (`Avatar`, `perfilELotacao`), `SinoAlertas` (sino da barra superior, fonte única de alertas, com "Limpar"), `Suspenso` (painel suspenso do sino e do menu do usuário), `BuscaGlobal` (busca de pessoas, atalho `/`; escondida nas listas que têm busca própria), `Acessibilidade`, `AlternarTema`, `Logo`.
 
 **Design system (`components/`)**
-- `ui/Form.tsx` — `Field` (rótulo/dica/erro), `GrupoCampos`, `Input` (com `mascara`), `InputData` (dd/mm/aaaa), `InputSenha`, `Select`, `Textarea` (contador quando tem `maxLength`), `Checkbox`, `RadioCards`, `Segmented`.
+- `ui/Form.tsx` — `Field` (rótulo/dica/erro), `GrupoCampos`, `Input` (com `mascara`), `InputData` (dd/mm/aaaa), `InputSenha`, `Select`, `Textarea` (contador quando tem `maxLength`), `Checkbox`, `RadioCards` (com `ajuda`: botão "?" que abre a explicação das opções), `Segmented`.
 - `ui/Layout.tsx` — `PageHeader` (título, trilha, título da aba), `Resumo`/`Stat`, `Medidor`, `Stepper`, `LinhaDoTempo`, `DescricaoLista`, `Meta`.
 - `ui/Dialog.tsx` — `Dialog` (com `alteracoesPendentes`) e `ConfirmDialog`. `ui/Toast.tsx` — avisos, com ação opcional ("Desfazer"); com diálogo modal aberto, os avisos vão para dentro dele (senão ficariam atrás do fundo).
 - `ui/Badge.tsx` — `Badge`, `AgravoBadge`, `GestanteBadge`, `PrazoBadge`, `StatusCasoBadge`. `ui/FitaDoCaso.tsx` — trilha do caso.

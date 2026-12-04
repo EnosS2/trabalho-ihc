@@ -41,6 +41,50 @@ interface TesteLocal {
   resultado: ResultadoTR
 }
 
+// ---------- Leitura do dispositivo ----------
+
+/** Janela do dispositivo com as linhas que aparecem: controle (C) e teste (T). Desenho, não foto: só a posição importa. */
+function JanelaDoTeste({ c, t }: { c?: boolean; t?: boolean }) {
+  const linha = (visivel?: boolean) => <span className={cn('h-4 w-1 rounded-sm', visivel ? 'bg-fg' : 'bg-transparent')} />
+  return (
+    <span className="flex shrink-0 flex-col items-center gap-0.5" aria-hidden>
+      <span className="flex h-6 w-12 items-center justify-around rounded-md border border-border-strong bg-surface-2">
+        {linha(c)}
+        {linha(t)}
+      </span>
+      <span className="flex w-12 justify-around text-[0.65rem] font-bold text-muted">
+        <span>C</span>
+        <span>T</span>
+      </span>
+    </span>
+  )
+}
+
+function ComoLerResultado() {
+  return (
+    <ul className="flex flex-col gap-3">
+      <li className="flex items-center gap-3">
+        <JanelaDoTeste c />
+        <span>
+          <span className="font-bold">Não reagente:</span> só a linha de controle (C).
+        </span>
+      </li>
+      <li className="flex items-center gap-3">
+        <JanelaDoTeste c t />
+        <span>
+          <span className="font-bold">Reagente:</span> linhas C e T, mesmo que a T esteja fraca.
+        </span>
+      </li>
+      <li className="flex items-center gap-3">
+        <JanelaDoTeste t />
+        <span>
+          <span className="font-bold">Inválido:</span> sem a linha C, com ou sem a T. Repita com outro dispositivo.
+        </span>
+      </li>
+    </ul>
+  )
+}
+
 // ---------- Passo 1: pessoa ----------
 
 function PassoPessoa({ selecionada, aoSelecionar }: { selecionada?: Pessoa; aoSelecionar: (p: Pessoa) => void }) {
@@ -302,10 +346,11 @@ function PainelAgravo({
                     setErro(undefined)
                   }}
                   erro={erro}
+                  ajuda={{ rotulo: 'Como ler o resultado', conteudo: <ComoLerResultado /> }}
                   opcoes={[
-                    { valor: 'nao_reagente', rotulo: 'Não reagente', descricao: 'Só a linha de controle (C)', classeSelecionado: 'border-success bg-success-soft' },
-                    { valor: 'reagente', rotulo: 'Reagente', descricao: 'Linhas de controle e teste (C + T)', classeSelecionado: 'border-danger bg-danger-soft' },
-                    { valor: 'invalido', rotulo: 'Inválido', descricao: 'Sem linha de controle', classeSelecionado: 'border-warning bg-warning-soft' },
+                    { valor: 'nao_reagente', rotulo: 'Não reagente', classeSelecionado: 'border-success bg-success-soft' },
+                    { valor: 'reagente', rotulo: 'Reagente', classeSelecionado: 'border-danger bg-danger-soft' },
+                    { valor: 'invalido', rotulo: 'Inválido', classeSelecionado: 'border-warning bg-warning-soft' },
                   ]}
                 />
                 <div>
