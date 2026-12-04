@@ -23,7 +23,8 @@ export type Permissao =
   | 'auditoria.ver'
   | 'config.gerir'
 
-const EXECUTOR: Permissao[] = [
+/** Equipe de saúde da UBS: quem testa (executor) e quem busca na comunidade (ACS), num perfil só. */
+const EQUIPE: Permissao[] = [
   'painel.ver',
   'testagem.registrar',
   'testagem.ver',
@@ -32,55 +33,56 @@ const EXECUTOR: Permissao[] = [
   'caso.ver',
   'caso.editar',
   'busca.ver',
+  'busca.registrar',
   'estoque.ver',
   'notificacao.ver',
 ]
 
 export const PERMISSOES: Record<Perfil, readonly Permissao[]> = {
-  acs: ['painel.ver', 'busca.ver', 'busca.registrar'],
-  executor: EXECUTOR,
-  responsavel_tecnico: [
-    ...EXECUTOR,
-    'busca.registrar',
-    'estoque.gerir',
-    'notificacao.enviar',
-    'indicadores.ubs',
-    'auditoria.ver',
-  ],
-  gestor: ['painel.ver', 'indicadores.ubs', 'indicadores.rede'],
+  equipe: EQUIPE,
+  /** Gestão: responsável técnico(a) da UBS e Gestão APS / Vigilância, num perfil só. */
+  gestao: [...EQUIPE, 'estoque.gerir', 'notificacao.enviar', 'indicadores.ubs', 'indicadores.rede', 'auditoria.ver'],
   admin: ['painel.ver', 'auditoria.ver', 'config.gerir'],
 }
 
 /** Nível hierárquico exibido na interface (1 = mais restrito). */
 export const NIVEL_ACESSO: Record<Perfil, { nivel: number; escopo: string; descricao: string }> = {
-  acs: {
+  equipe: {
     nivel: 1,
-    escopo: 'Própria microárea',
-    descricao: 'Vê apenas pessoas da sua microárea com busca ativa pendente e registra tentativas de contato.',
-  },
-  executor: {
-    nivel: 2,
     escopo: 'Própria UBS',
-    descricao: 'Registra testagens, cadastra pessoas e conduz o seguimento dos casos da UBS. Consulta o estoque, sem gerenciar.',
+    descricao:
+      'Agentes comunitários e executores de teste rápido: registram testagens, cadastram pessoas, conduzem o seguimento dos casos e a busca ativa da UBS. Consultam o estoque, sem gerenciar. O agente comunitário (lotado numa microárea) vê só a busca ativa, sem diagnóstico.',
   },
-  responsavel_tecnico: {
-    nivel: 3,
-    escopo: 'Própria UBS (gestão)',
-    descricao: 'Além do executor: gerencia estoque, valida e envia notificações e acompanha indicadores da UBS.',
-  },
-  gestor: {
-    nivel: 4,
-    escopo: 'Toda a rede (agregado)',
-    descricao: 'Consulta indicadores agregados por UBS e território. Não acessa dados identificados.',
+  gestao: {
+    nivel: 2,
+    escopo: 'Própria UBS (gestão) e rede (agregado)',
+    descricao:
+      'Responsável técnico(a) e Gestão APS / Vigilância: tudo da equipe, mais estoque, notificações, auditoria da UBS e indicadores da UBS e de toda a rede (agregados, sem identificação).',
   },
   admin: {
-    nivel: 5,
+    nivel: 3,
     escopo: 'Sistema',
     descricao: 'Gerencia usuários, unidades e parâmetros; consulta auditoria. Não acessa dados clínicos.',
   },
 }
 
-export function pode(usuario: Pick<Usuario, 'perfil'> | null | undefined, permissao: Permissao): boolean {
+/**
+ * Agente comunitário de saúde: usuário da equipe lotado numa microárea. Está no mesmo perfil da equipe,
+ * mas por sigilo (LGPD) não vê dado clínico: só quem precisa voltar à UBS, com endereço e telefone.
+ */
+export function ehAgenteComunitario(usuario: Pick<Usuario, 'perfil' | 'microareaId'>): boolean {
+  return usuario.perfil === 'equipe' && Boolean(usuario.microareaId)
+}
+
+/** Permissões do agente comunitário: painel, busca ativa e registro de contato. Sem caso, testagem nem cadastro. */
+export const PERMISSOES_AGENTE_COMUNITARIO: readonly Permissao[] = ['painel.ver', 'busca.ver', 'busca.registrar']
+
+/** Permissões efetivas da conta: as do perfil, restritas para o agente comunitário. */
+export function permissoesDe(usuario: Pick<Usuario, 'perfil' | 'microareaId'>): readonly Permissao[] {
+  return ehAgenteComunitario(usuario) ? PERMISSOES_AGENTE_COMUNITARIO : PERMISSOES[usuario.perfil]
+}
+
+export function pode(usuario: Pick<Usuario, 'perfil' | 'microareaId'> | null | undefined, permissao: Permissao): boolean {
   if (!usuario) return false
-  return PERMISSOES[usuario.perfil].includes(permissao)
+  return permissoesDe(usuario).includes(permissao)
 }

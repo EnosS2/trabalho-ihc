@@ -9,16 +9,16 @@ import { Card, CardBody, CardHeader } from '@/components/ui/Card'
 import { Aviso, Carregando, EstadoErro } from '@/components/ui/Feedback'
 import { Segmented } from '@/components/ui/Form'
 import { PageHeader, Resumo, Stat } from '@/components/ui/Layout'
-import { useAuditoria, useIndicadores, usePainelUbs, useUsuarios } from '@/data/hooks'
-import { pode } from '@/domain/permissoes'
+import { useAuditoria, usePainelUbs, useUsuarios } from '@/data/hooks'
+import { ehAgenteComunitario, pode } from '@/domain/permissoes'
+import BuscaAtivaLista from '@/features/busca-ativa/BuscaAtivaLista'
 import { PERFIL_ROTULO } from '@/domain/rotulos'
 import type { Perfil } from '@/domain/types'
 import { cn } from '@/lib/cn'
-import { formatarData, formatarDataHora, formatarDataLonga, hojeISO, somarDias } from '@/lib/datas'
+import { formatarData, formatarDataHora, formatarDataLonga, hojeISO } from '@/lib/datas'
 import { plural } from '@/lib/texto'
 import { useEstadoNaUrl } from '@/lib/estadoNaUrl'
 import { ListaPendencias } from '@/features/seguimento/componentes'
-import BuscaAtivaLista from '@/features/busca-ativa/BuscaAtivaLista'
 
 function saudacao() {
   const h = new Date().getHours()
@@ -27,20 +27,39 @@ function saudacao() {
 
 export default function PainelPage() {
   const { usuario } = useSessaoAtiva()
-  if (usuario.perfil === 'acs') return <PainelAcs />
-  if (usuario.perfil === 'gestor') return <PainelGestor />
   if (usuario.perfil === 'admin') return <PainelAdmin />
+  if (ehAgenteComunitario(usuario)) return <PainelAgenteComunitario />
   return <PainelUbs />
 }
 
-// ---------- Executor e RT ----------
+// ---------- Agente comunitário: a busca ativa é o painel ----------
+
+function PainelAgenteComunitario() {
+  const { usuario, microarea, ubs } = useSessaoAtiva()
+  return (
+    <>
+      <PageHeader
+        titulo={`${saudacao()}, ${usuario.nome.split(' ')[0]}`}
+        tituloAba="Painel"
+        descricao={`${[microarea?.descricao, ubs?.nome].filter(Boolean).join(', ')}. Estas pessoas precisam voltar à UBS.`}
+      />
+      <Aviso tom="info" className="mb-4" titulo="Sigilo">
+        Você vê só que há um retorno pendente, não o motivo clínico. Oriente a pessoa a procurar a equipe de enfermagem.
+      </Aviso>
+      <BuscaAtivaLista />
+    </>
+  )
+}
+
+// ---------- Equipe de saúde e gestão ----------
 
 function PainelUbs() {
   const { usuario, ubs } = useSessaoAtiva()
   const { data, isLoading, error, refetch } = usePainelUbs()
   const [janela, setJanela] = useEstadoNaUrl<'vencidas' | 'hoje' | 'semana'>('pendencias', 'vencidas', ['vencidas', 'hoje', 'semana'])
-  const ehRt = pode(usuario, 'estoque.gerir')
+  const gereEstoque = pode(usuario, 'estoque.gerir')
 
+  // A API já entrega na ordem de urgência (compararUrgencia).
   const listas = useMemo(() => {
     const p = data?.pendencias ?? []
     return {
@@ -70,7 +89,7 @@ function PainelUbs() {
             <CardHeader
               id="t-pend"
               titulo="Pendências de seguimento"
-              descricao="Quem precisa de uma ação, pelo prazo mais próximo. Abra a linha para ir ao caso."
+              descricao="Quem precisa de uma ação, do mais urgente ao menos urgente: tratamento antes de exame, gestante antes. Abra a linha para ir ao caso."
             />
             <CardBody>
               <Segmented
@@ -143,7 +162,7 @@ function PainelUbs() {
                         }
                       />
                     )}
-                    {data.alertasEstoque.slice(0, ehRt ? 4 : 2).map((a) => (
+                    {data.alertasEstoque.slice(0, gereEstoque ? 4 : 2).map((a) => (
                       <LinhaAlerta
                         key={a.id}
                         grave={a.severidade === 'alta'}
@@ -151,7 +170,7 @@ function PainelUbs() {
                         para="/estoque"
                         texto={a.mensagem}
                         acao={
-                          ehRt && a.tipo === 'vencido' && a.loteId ? (
+                          gereEstoque && a.tipo === 'vencido' && a.loteId ? (
                             <LinkButton to={`/estoque?baixa=${a.loteId}`} tamanho="sm" variante="secundario" icone={PackageMinus}>
                               Dar baixa
                             </LinkButton>
@@ -233,83 +252,6 @@ function LinhaAlerta({
       </Link>
       {acao && <span className="ml-8 pb-2">{acao}</span>}
     </li>
-  )
-}
-
-// ---------- ACS ----------
-
-function PainelAcs() {
-  const { usuario, microarea, ubs } = useSessaoAtiva()
-  return (
-    <>
-      <PageHeader
-        titulo={`${saudacao()}, ${usuario.nome.split(' ')[0]}`}
-        tituloAba="Painel"
-        descricao={`${[microarea?.descricao, ubs?.nome].filter(Boolean).join(', ')}. Estas pessoas precisam voltar à UBS.`}
-      />
-      <Aviso tom="info" className="mb-4" titulo="Sigilo">
-        Por segurança, você vê só que há um retorno pendente, não o motivo clínico. Oriente a pessoa a procurar a
-        equipe de enfermagem.
-      </Aviso>
-      <BuscaAtivaLista />
-    </>
-  )
-}
-
-// ---------- Gestor ----------
-
-function PainelGestor() {
-  const { usuario } = useSessaoAtiva()
-  const hoje = hojeISO()
-  const { data, isLoading, error } = useIndicadores({ inicio: somarDias(hoje, -90), fim: hoje })
-  const pct = (v: number | null) => (v === null ? '—' : `${v.toLocaleString('pt-BR')}%`)
-  return (
-    <>
-      <PageHeader
-        titulo={`${saudacao()}, ${usuario.nome.split(' ')[0]}`}
-        tituloAba="Painel"
-        descricao="Rede municipal, últimos 90 dias. Dados agregados, sem identificação de pessoas."
-        acoes={
-          <LinkButton to="/indicadores" icone={ICONE.indicadores}>
-            Explorar indicadores
-          </LinkButton>
-        }
-      />
-      {isLoading && <Carregando />}
-      {error && <EstadoErro erro={error} />}
-      {data && (
-        <div className="flex flex-col gap-6">
-          <Resumo>
-            <Stat rotulo="Testagens" valor={data.geral.testagens.toLocaleString('pt-BR')} detalhe={`${data.geral.pessoasTestadas} pessoas`} />
-            <Stat rotulo="Coleta do confirmatório no prazo" valor={pct(data.geral.coletaNoPrazo.pct)} detalhe={`${data.geral.coletaNoPrazo.num} de ${data.geral.coletaNoPrazo.den}`} tom="primario" />
-            <Stat rotulo="Gestantes com sífilis tratadas no dia" valor={pct(data.geral.gestanteSifilisTratadaMesmoDia.pct)} detalhe={`${data.geral.gestanteSifilisTratadaMesmoDia.num} de ${data.geral.gestanteSifilisTratadaMesmoDia.den}`} tom="acento" />
-            <Stat rotulo="Notificações no prazo" valor={pct(data.geral.notificacoesNoPrazo.pct)} detalhe={`${data.geral.notificacoesNoPrazo.num} de ${data.geral.notificacoesNoPrazo.den}`} tom="primario" />
-          </Resumo>
-          <Card>
-            <CardBody className="pt-4">
-              <GraficoBarras
-                titulo="Tratamento iniciado entre casos que precisam tratar, por coordenadoria (%)"
-                horizontal
-                dominioMax={100}
-                formatar={(v) => `${v}%`}
-                referencia={
-                  data.geral.tratamentoIniciado.pct !== null
-                    ? { valor: data.geral.tratamentoIniciado.pct, rotulo: `Rede ${data.geral.tratamentoIniciado.pct}%` }
-                    : undefined
-                }
-                dados={[...data.porTerritorio]
-                  .sort((a, b) => (b.indicadores.tratamentoIniciado.pct ?? -1) - (a.indicadores.tratamentoIniciado.pct ?? -1))
-                  .map((t) => ({
-                    rotulo: t.territorio.nome,
-                    valor: t.indicadores.tratamentoIniciado.pct,
-                    detalhe: `${t.indicadores.tratamentoIniciado.num} de ${t.indicadores.tratamentoIniciado.den}`,
-                  }))}
-              />
-            </CardBody>
-          </Card>
-        </div>
-      )}
-    </>
   )
 }
 

@@ -5,11 +5,11 @@
  */
 import { agoraISO, diasEntre, hojeISO, idade, mesDe, somarDias } from '@/lib/datas'
 import { plural } from '@/lib/texto'
-import { NIVEL_ACESSO, pode, type Permissao } from '@/domain/permissoes'
+import { NIVEL_ACESSO, ehAgenteComunitario, pode, type Permissao } from '@/domain/permissoes'
 import { alertasEstoque, fechamentoMensal, fechamentoParaCsv, resumoPorTipo, selecionarLoteFEFO } from '@/domain/rules/estoque'
 import { calcularIndicadores, type Indicadores } from '@/domain/rules/indicadores'
 import { calcularCompletude } from '@/domain/rules/notificacao'
-import { avaliarRespostaSorologica, derivarStatus, descreverRegistro, pendenciasDoCaso, type AcaoCaso, type Pendencia } from '@/domain/rules/seguimento'
+import { avaliarRespostaSorologica, compararUrgencia, derivarStatus, descreverRegistro, pendenciasDoCaso, type AcaoCaso, type Pendencia } from '@/domain/rules/seguimento'
 import { nomeDeExibicao, nomesPesquisaveis } from '@/domain/rules/pessoa'
 import { validarCns, validarCpf } from '@/domain/rules/documentos'
 import { formatarMes } from '@/lib/datas'
@@ -146,7 +146,7 @@ export interface Sessao {
 }
 
 /** Perfis de demonstração, na ordem do seletor de perfil e da lista de acessos da tela de login. */
-const USUARIOS_DEMO = ['usr-ana', 'usr-beatriz', 'usr-joana', 'usr-marcos', 'usr-paula']
+const USUARIOS_DEMO = ['usr-ana', 'usr-beatriz', 'usr-paula']
 
 export function listarUsuariosDemo() {
   return responder((b) =>
@@ -175,11 +175,12 @@ function iniciarSessao(usuarioId: string) {
  * Um usuário de demonstração por perfil.
  */
 const SENHAS_DEMO: Record<string, string> = {
-  'usr-ana': 'executor123',
-  'usr-beatriz': 'rt123',
-  'usr-joana': 'acs123',
-  'usr-marcos': 'gestor123',
+  'usr-ana': 'equipe123',
+  'usr-beatriz': 'gestao123',
   'usr-paula': 'admin123',
+  // Agente comunitária (equipe lotada numa microárea): fora da lista da tela de login, que mostra um acesso por
+  // perfil, mas entra com senha para demonstrar o sigilo (só busca ativa, sem diagnóstico).
+  'usr-joana': 'acs123',
 }
 
 /** Acessos exibidos na tela de login (protótipo), do menor ao maior nível de acesso. */
@@ -476,7 +477,12 @@ export function listarCasos(filtro: { status?: StatusCaso | 'ativos'; agravo?: A
       .map((c) => resumoCaso(b, c, pessoas.get(c.pessoaId)))
       .filter((r) => !filtro.status || (filtro.status === 'ativos' ? r.status !== 'encerrado' : r.status === filtro.status))
       .filter((r) => !termo || normalizar(nomesPesquisaveis(r.pessoa)).includes(termo))
-      .sort((x, y) => (x.proxima?.prazo ?? '9999').localeCompare(y.proxima?.prazo ?? '9999') || y.caso.abertoEm.localeCompare(x.caso.abertoEm))
+      // Do mais urgente ao menos urgente (mesma regra do painel); casos sem pendência por último.
+      .sort((x, y) =>
+        x.proxima && y.proxima
+          ? compararUrgencia({ ...x.proxima, gestante: x.caso.gestante }, { ...y.proxima, gestante: y.caso.gestante })
+          : Number(!x.proxima) - Number(!y.proxima) || y.caso.abertoEm.localeCompare(x.caso.abertoEm),
+      )
   })
 }
 
@@ -578,10 +584,11 @@ export interface TarefaResumo {
   tarefa: TarefaBuscaAtiva
   pessoa: Pick<Pessoa, 'id' | 'nome' | 'nomeSocial' | 'telefone' | 'endereco'> & { idade: number }
   microarea?: Microarea
-  /** Para o ACS, o motivo é genérico: o diagnóstico não é exposto (sigilo/LGPD). */
+  /** Para o agente comunitário, o motivo é genérico: o diagnóstico não é exposto (sigilo/LGPD). */
   motivoExibido: string
   agravo?: Agravo
   diasEmAberto: number
+  /** Agente comunitário da microárea (usuário da UBS lotado nela). */
   acsNome?: string
 }
 
@@ -590,10 +597,10 @@ export function listarBuscaAtiva(filtro: { status?: 'aberta' | 'concluida'; micr
     const u = exigir(b, 'busca.ver')
     const hoje = hojeISO()
     const pessoas = mapaPessoas(b)
-    const ehAcs = u.perfil === 'acs'
+    const sigilo = ehAgenteComunitario(u)
     return b.tarefas
       .filter((t) => t.ubsId === u.ubsId)
-      .filter((t) => (ehAcs ? t.microareaId === u.microareaId : !filtro.microareaId || t.microareaId === filtro.microareaId))
+      .filter((t) => !filtro.microareaId || t.microareaId === filtro.microareaId)
       .filter((t) => !filtro.status || t.status === filtro.status)
       .map<TarefaResumo>((t) => {
         const p = pessoas.get(t.pessoaId)!
@@ -602,10 +609,10 @@ export function listarBuscaAtiva(filtro: { status?: 'aberta' | 'concluida'; micr
           tarefa: t,
           pessoa: { id: p.id, nome: p.nome, nomeSocial: p.nomeSocial, telefone: p.telefone, endereco: p.endereco, idade: idade(p.dataNascimento, hoje) },
           microarea: b.microareas.find((m) => m.id === t.microareaId),
-          motivoExibido: ehAcs ? 'Retorno pendente na UBS. Oriente a pessoa a procurar a equipe de enfermagem.' : t.motivo,
-          agravo: ehAcs ? undefined : caso?.agravo,
+          motivoExibido: sigilo ? 'Retorno pendente na UBS. Oriente a pessoa a procurar a equipe de enfermagem.' : t.motivo,
+          agravo: sigilo ? undefined : caso?.agravo,
           diasEmAberto: Math.max(0, diasEntre(t.criadaEm, t.concluidaEm ?? hoje)),
-          acsNome: b.usuarios.find((x) => x.perfil === 'acs' && x.microareaId === t.microareaId)?.nome,
+          acsNome: b.usuarios.find((x) => x.ativo && x.microareaId === t.microareaId)?.nome,
         }
       })
       .sort((x, y) => y.diasEmAberto - x.diasEmAberto)
@@ -617,7 +624,6 @@ export function registrarTentativa(tarefaId: string, dados: Omit<TentativaContat
     const u = exigir(b, 'busca.registrar')
     const t = b.tarefas.find((x) => x.id === tarefaId && x.ubsId === u.ubsId)
     if (!t) throw new ErroDeNegocio('Tarefa não encontrada.')
-    if (u.perfil === 'acs' && t.microareaId !== u.microareaId) throw new ErroDeAcesso()
     t.tentativas.push({ ...dados, id: novoId('tent'), usuarioId: u.id, data: hojeISO() })
     auditar(b, { usuarioId: u.id, ubsId: u.ubsId, acao: 'busca.tentativa', entidade: 'busca_ativa', entidadeId: t.id, descricao: `Registrou tentativa de contato (${dados.meio})` })
     return t
@@ -841,6 +847,8 @@ export interface PendenciaPainel extends Pendencia {
   agravo: Agravo
   gestante: boolean
   status: StatusCaso
+  /** Pessoa já na busca ativa por esta pendência (perdeu o retorno): aparece como etiqueta na linha. */
+  emBuscaAtiva: boolean
 }
 
 export function obterPainelUbs() {
@@ -858,9 +866,10 @@ export function obterPainelUbs() {
           agravo: c.agravo,
           gestante: c.gestante,
           status: derivarStatus(c),
+          emBuscaAtiva: b.tarefas.some((t) => t.casoId === c.id && t.chavePendencia === p.chave && t.status === 'aberta'),
         })),
       )
-      .sort((x, y) => x.prazo.localeCompare(y.prazo))
+      .sort(compararUrgencia)
     const testagens = b.testagens.filter((t) => t.ubsId === u.ubsId)
     const lotes = b.lotes.filter((l) => l.ubsId === u.ubsId)
     const notifs = b.notificacoes.filter((n) => n.ubsId === u.ubsId && n.status === 'pendente')
@@ -921,13 +930,13 @@ export function salvarUsuario(dados: Omit<Usuario, 'id'>, id?: string) {
   return escrever((b) => {
     const u = exigir(b, 'config.gerir')
     if (!dados.nome.trim()) throw new ErroDeNegocio('Informe o nome.')
-    if (dados.perfil !== 'gestor' && dados.perfil !== 'admin' && !dados.ubsId) throw new ErroDeNegocio('Selecione a UBS.')
-    if (dados.perfil === 'acs' && !dados.microareaId) throw new ErroDeNegocio('Selecione a microárea do ACS.')
+    if (dados.perfil !== 'admin' && !dados.ubsId) throw new ErroDeNegocio('Selecione a UBS.')
     if (id === u.id && !dados.ativo) throw new ErroDeNegocio('Você não pode desativar o próprio usuário.')
     const limpo = {
       ...dados,
-      ubsId: dados.perfil === 'gestor' || dados.perfil === 'admin' ? undefined : dados.ubsId,
-      microareaId: dados.perfil === 'acs' ? dados.microareaId : undefined,
+      ubsId: dados.perfil === 'admin' ? undefined : dados.ubsId,
+      // Microárea só para quem faz busca na comunidade (agente comunitário), na equipe de saúde.
+      microareaId: dados.perfil === 'equipe' && dados.microareaId ? dados.microareaId : undefined,
     }
     if (id) {
       const alvo = b.usuarios.find((x) => x.id === id)

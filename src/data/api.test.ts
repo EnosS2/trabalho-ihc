@@ -10,7 +10,7 @@ describe('login fictício', () => {
 
   it('cada acesso de demonstração entra com o próprio perfil', async () => {
     const acessos = await listarAcessosDemo()
-    expect(new Set(acessos.map((a) => a.perfil))).toEqual(new Set(['executor', 'responsavel_tecnico', 'acs', 'gestor', 'admin']))
+    expect(new Set(acessos.map((a) => a.perfil))).toEqual(new Set(['equipe', 'gestao', 'admin']))
     for (const a of acessos) {
       const u = await entrarComCredenciais({ email: a.email, senha: a.senha })
       expect(u.perfil).toBe(a.perfil)
@@ -19,13 +19,13 @@ describe('login fictício', () => {
   })
 
   it('aceita e-mail com maiúsculas e espaços', async () => {
-    const u = await entrarComCredenciais({ email: '  Beatriz.Rocha@demo.poa ', senha: 'rt123' })
-    expect(u.perfil).toBe('responsavel_tecnico')
+    const u = await entrarComCredenciais({ email: '  Beatriz.Rocha@demo.poa ', senha: 'gestao123' })
+    expect(u.perfil).toBe('gestao')
   })
 
   it('recusa senha errada ou e-mail desconhecido com a mesma mensagem', async () => {
     await expect(entrarComCredenciais({ email: 'ana.ribeiro@demo.poa', senha: 'errada' })).rejects.toThrow('E-mail ou senha incorretos')
-    await expect(entrarComCredenciais({ email: 'ninguem@demo.poa', senha: 'executor123' })).rejects.toThrow('E-mail ou senha incorretos')
+    await expect(entrarComCredenciais({ email: 'ninguem@demo.poa', senha: 'equipe123' })).rejects.toThrow('E-mail ou senha incorretos')
     expect(await obterSessao()).toBeNull()
   })
 
@@ -44,7 +44,7 @@ describe('login fictício', () => {
 describe('bloqueio da tela', () => {
   beforeEach(async () => {
     await sair()
-    await entrarComCredenciais({ email: 'ana.ribeiro@demo.poa', senha: 'executor123' })
+    await entrarComCredenciais({ email: 'ana.ribeiro@demo.poa', senha: 'equipe123' })
   })
 
   it('bloqueada, a API não responde; só a senha da mesma conta desbloqueia', async () => {
@@ -54,9 +54,9 @@ describe('bloqueio da tela', () => {
     expect(s?.usuario.id).toBe('usr-ana')
     await expect(listarCasos()).rejects.toThrow('Sessão bloqueada')
     // A senha de outra conta não serve: quem continua é quem entrou.
-    await expect(desbloquearSessao('rt123')).rejects.toThrow('Senha incorreta')
+    await expect(desbloquearSessao('gestao123')).rejects.toThrow('Senha incorreta')
     expect((await obterSessao())?.bloqueada).toBe(true)
-    await desbloquearSessao('executor123')
+    await desbloquearSessao('equipe123')
     expect((await obterSessao())?.bloqueada).toBe(false)
     expect((await listarCasos()).length).toBeGreaterThan(0)
   })

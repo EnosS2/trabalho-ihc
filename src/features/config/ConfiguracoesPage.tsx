@@ -26,16 +26,15 @@ function DialogoUsuario({ usuario, aoFechar }: { usuario: Usuario | 'novo' | nul
   const salvar = useSalvarUsuario()
   const toast = useToast()
   const existente = usuario && usuario !== 'novo' ? usuario : undefined
-  const inicial: Omit<Usuario, 'id'> = existente ?? { nome: '', perfil: 'executor', cargo: '', email: '', ubsId: '', microareaId: '', ativo: true }
+  const inicial: Omit<Usuario, 'id'> = existente ?? { nome: '', perfil: 'equipe', cargo: '', email: '', ubsId: '', microareaId: '', ativo: true }
   const [f, setF] = useState(inicial)
-  const [erros, setErros] = useState<{ nome?: string; email?: string; ubsId?: string; microareaId?: string }>({})
-  const local = f.perfil !== 'gestor' && f.perfil !== 'admin'
+  const [erros, setErros] = useState<{ nome?: string; email?: string; ubsId?: string }>({})
+  const local = f.perfil !== 'admin'
   const validar = () => {
     const e: typeof erros = {}
     if (f.nome.trim().split(/\s+/).length < 2) e.nome = 'Informe nome e sobrenome.'
     if (f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) e.email = 'E-mail inválido: confira o formato (nome@dominio).'
     if (local && !f.ubsId) e.ubsId = 'Selecione a UBS de lotação.'
-    if (f.perfil === 'acs' && !f.microareaId) e.microareaId = 'Selecione a microárea do ACS.'
     setErros(e)
     return Object.keys(e).length === 0
   }
@@ -91,10 +90,10 @@ function DialogoUsuario({ usuario, aoFechar }: { usuario: Usuario | 'novo' | nul
             </Select>
           </Field>
         )}
-        {f.perfil === 'acs' && (
-          <Field label="Microárea" obrigatorio erro={erros.microareaId}>
+        {f.perfil === 'equipe' && (
+          <Field label="Microárea" dica="Só para agente comunitário: a busca ativa abre nesta microárea.">
             <Select value={f.microareaId ?? ''} onChange={(e) => setF({ ...f, microareaId: e.target.value })}>
-              <option value="">Selecione…</option>
+              <option value="">Nenhuma</option>
               {refs.data?.microareas.filter((m) => m.ubsId === f.ubsId).map((m) => <option key={m.id} value={m.id}>{m.descricao}</option>)}
             </Select>
           </Field>

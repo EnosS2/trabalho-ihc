@@ -52,6 +52,16 @@ export function FitaDoCaso({ etapas, atual, vencida }: Props) {
   return (
     <nav aria-label="Etapas do caso">
       <div className="rounded-xl border border-border-strong/40 bg-surface p-2">
+        {/* No celular, 5 rótulos lado a lado se sobrepõem: mostra só a etapa atual em texto, acima das faixas. */}
+        <p className="px-2 pt-1 pb-2 text-sm sm:hidden" aria-hidden>
+          {atual < etapas.length ? (
+            <>
+              Etapa {atual + 1} de {etapas.length}: <span className="font-bold">{etapas[atual]}</span>
+            </>
+          ) : (
+            <span className="font-bold">Todas as etapas concluídas</span>
+          )}
+        </p>
         <ol
           className="grid rounded-lg border border-border bg-surface-2 px-2 pt-3 pb-2.5"
           style={{ gridTemplateColumns: `repeat(${etapas.length}, minmax(0, 1fr))` }}
@@ -61,8 +71,8 @@ export function FitaDoCaso({ etapas, atual, vencida }: Props) {
             const emAndamento = i === atual
             return (
               <li key={e} className="flex flex-col items-center gap-2 text-center" aria-current={emAndamento ? 'step' : undefined}>
-                <span aria-hidden className={cn('h-10 w-2 rounded-full', corDaFaixa(i, atual, vencida))} />
-                <span className={cn('text-sm leading-tight', emAndamento ? 'font-bold text-fg' : feita ? 'text-fg' : 'text-muted')}>
+                <span aria-hidden className={cn('h-6 w-2 rounded-full sm:h-10', corDaFaixa(i, atual, vencida))} />
+                <span className={cn('sr-only text-sm leading-tight sm:not-sr-only', emAndamento ? 'font-bold text-fg' : feita ? 'text-fg' : 'text-muted')}>
                   {e}
                   <span className="sr-only">{feita ? ' (concluída)' : emAndamento ? ' (em andamento)' : ' (a fazer)'}</span>
                 </span>

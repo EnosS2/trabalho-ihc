@@ -28,11 +28,12 @@ Integra/exporta para eles.
 
 | Perfil | Quem | Principais tarefas |
 |---|---|---|
-| `executor` | Enfermeiro(a)/técnico(a) que executa TR | Registrar testagem, ver pendências do dia, registrar conduta |
-| `responsavel_tecnico` | RT da UBS | Tudo do executor + estoque, notificações, indicadores da UBS |
-| `acs` | Agente comunitário de saúde | Lista de busca ativa da microárea, registrar tentativa de contato |
-| `gestor` | Gestão APS / Vigilância (DVS) | Indicadores agregados por UBS e território, somente leitura |
+| `equipe` | Equipe de saúde: agente comunitário (ACS) e enfermeiro(a)/técnico(a) que executa TR | Registrar testagem, ver pendências do dia, registrar conduta, busca ativa (ACS abre na própria microárea) |
+| `gestao` | Gestão e vigilância: RT da UBS e Gestão APS / Vigilância (DVS) | Tudo da equipe + estoque, notificações, auditoria, indicadores da UBS e da rede (agregados) |
 | `admin` | TI / suporte | Usuários, UBS, parâmetros (prazos, estoque mínimo), auditoria |
+
+> Até 04/12/2026 eram 5 perfis (`acs`, `executor`, `responsavel_tecnico`, `gestor`, `admin`); ACS + executor e
+> RT + gestor foram fundidos, cada um com a soma das permissões.
 
 Beneficiários finais: pessoas testadas, com destaque para **gestantes e suas parcerias**.
 
@@ -109,18 +110,16 @@ src/
 
 Documentação completa em `docs/design-ihc.md` e demonstração viva em **Ajuda → Guia de interface**.
 
-**a) Perfis de usuários (níveis de acesso)** — 5 níveis hierárquicos de permissão (ver seção 2):
-`acs` (1: própria microárea) < `executor` (2: UBS, registro) < `responsavel_tecnico` (3: UBS, gestão)
-< `gestor` (4: todas UBS, leitura agregada, dados anonimizados) · `admin` (5: sistema, sem dado clínico).
+**a) Perfis de usuários (níveis de acesso)** — 3 níveis hierárquicos de permissão (ver seção 2):
+`equipe` (1: UBS, registro e busca ativa) < `gestao` (2: UBS com gestão + rede agregada, anonimizada)
+· `admin` (3: sistema, sem dado clínico).
 Matriz de permissões em `src/domain/permissoes.ts` controla menu, rotas e botões.
 
 **b) Ações e interfaces por perfil**
 | Perfil | Menu/telas | Ações |
 |---|---|---|
-| ACS | Painel ACS, Busca ativa (mobile-first) | Ver pendências da microárea, registrar tentativa de contato/desfecho |
-| Executor | Painel, Nova testagem, Testagens, Pessoas, Seguimento | Cadastrar pessoa, registrar TR guiado, registrar conduta/tratamento/VDRL |
-| RT | + Estoque, Notificações, Indicadores da UBS | Entrada/perda de lotes, fechamento SISLOGLAB, validar e marcar notificação |
-| Gestor | Painel gestor, Indicadores (UBS/território) | Filtrar, comparar territórios, exportar CSV |
+| Equipe | Painel, Nova testagem, Testagens, Pessoas, Seguimento, Busca ativa (mobile-first) | Cadastrar pessoa, registrar TR guiado, registrar conduta/tratamento/VDRL, tentativa de contato/desfecho |
+| Gestão | + Estoque, Notificações, Indicadores (UBS/território), Auditoria | Entrada/perda de lotes, fechamento SISLOGLAB, validar e marcar notificação, comparar territórios, exportar CSV |
 | Admin | Configurações, Auditoria | Usuários, UBS, prazos, estoque mínimo, reset demo |
 
 **c) Composição**
@@ -292,3 +291,7 @@ relógio (aguardando), X (vencido/erro).
 | 2026-11-28 | Relatório de melhorias reescrito em texto corrido, na voz da dupla, com menos negrito e menos listas, a pedido do usuário. Conteúdo mantido; PDF gerado de novo. |
 | 2026-11-28 | PDF do relatório com visual de relatório acadêmico: Times New Roman 12, texto justificado com recuo de parágrafo, margens 3/2 cm, títulos em preto, tabelas só com fios pretos (sem azul). |
 | 2026-11-28 | Commit 2404b29 publicado: no GitHub Actions (Node 22) `npm test` passou, incluindo os testes novos, e o deploy no GitHub Pages terminou com sucesso. |
+| 2026-12-04 | **Perfis fundidos: de 5 para 3.** `Perfil` agora é `equipe` (agente comunitário + executor, nível 1), `gestao` (responsável técnico + Gestão APS / Vigilância, nível 2) e `admin` (nível 3); cada perfil novo tem a soma das permissões dos dois antigos (`domain/permissoes.ts`, teste novo `permissoes.test.ts`). Rótulos "Equipe de saúde" e "Gestão e vigilância"; personas de Ana Paula Ribeiro (equipe) e Beatriz Rocha (gestão) cobrem os dois papéis. **Contas demo**: uma por perfil, `ana.ribeiro@demo.poa` / `equipe123`, `beatriz.rocha@demo.poa` / `gestao123`, `paula.schmitt@demo.poa` / `admin123`; Marcos Pereira saiu do seed e Joana Martins continua como agente comunitária (equipe, microárea 01) sem login demo. **Telas**: removidos o painel do ACS e o painel da rede (equipe e gestão usam o painel da UBS; a rede fica em Indicadores); busca ativa mostra motivo e agravo para todos e abre na microárea do usuário quando ele tem uma (filtro "Todas" disponível); cadastro de usuário: UBS obrigatória para equipe e gestão, microárea opcional (só agente comunitário); "Quem vê esta evolução", Ajuda e Guia de interface atualizados. `VERSAO_BANCO` = 6. README e docs/design-ihc.md atualizados. Typecheck e lint ok; `npm test` não roda localmente (Node 26). **Pendente**: refazer `docs/fluxograma-perfis.md` e as imagens de `docs/fluxogramas/` para 3 perfis (precisa do mermaid-cli); `docs/relatorio-melhorias.md` e `docs/guia-de-estilo.pdf` ainda descrevem 5 perfis. |
+| 2026-12-04 | Plugin Impeccable (design) instalado no Claude Code e `/impeccable init` rodado: `PRODUCT.md` na raiz com usuários, propósito, posicionamento (a montante da notificação), contexto de uso, compromissos fixos (acessibilidade AA + Atkinson Hyperlegible; LGPD e sigilo) e princípios. Critério de sucesso registrado: uso real numa UBS. Decisão em aberto registrada: com a fusão dos perfis, o ACS passou a ver diagnóstico, o que conflita com o compromisso de sigilo. |
+| 2026-12-04 | `/impeccable critique` das páginas e ícones (pergunta: "ficou demais para uma UBS?"): nota 27/40 (aceitável), 35 achados (6 P1, 16 P2, 13 P3). Principais: pendências ordenadas só por data (gestante sem tratamento aparece por último), ação principal do caso não é a mais urgente, rótulos da fita sobrepostos no celular, kanban como padrão, telefone da busca ativa pequeno, excesso de vermelho, contadores e ícones repetindo o mesmo fato. Relatório em `.impeccable/critique/`. Nenhuma tela alterada ainda. |
+| 2026-12-04 | **Correções da revisão do Impeccable (os 6 achados graves) e sigilo do ACS.** (1) **Sigilo**: agente comunitário (equipe lotada numa microárea, `ehAgenteComunitario`) volta a ter só painel, busca ativa e registro de contato (`permissoesDe` em `domain/permissoes.ts`, com teste); na busca ativa vê "retorno pendente", sem agravo; o painel dele é a busca ativa da microárea com o aviso de sigilo; "Quem vê esta evolução" e Ajuda atualizados; `PRODUCT.md` registra a decisão. Joana Martins entra com `joana.martins@demo.poa` / `acs123` (fora da lista da tela de login, no README). (2) **Ordem de urgência** (`compararUrgencia` em `domain/rules/seguimento.ts`, com teste): vencidas primeiro, depois tratamento/dose antes de exame, parceria e notificação, gestante antes, prazo mais antigo antes; usada nas pendências de cada caso, no painel e na lista do seguimento (a gestante sem penicilina saiu do 9º lugar para o 2º). Linha do painel diz "Na busca ativa" quando a pessoa já perdeu o retorno. (3) **Página do caso**: cada pendência tem o próprio botão; o principal é o da pendência mais urgente (antes era a coleta mesmo com a 1ª dose vencida); Anotar e Encerrar foram para "Outras ações"; botões sem ícone. (4) **Celular**: fita do caso mostra "Etapa 3 de 5: Tratamento" abaixo de 640px (rótulos não se sobrepõem mais); Seguimento abre em lista por urgência (quadro continua como opção); busca ativa com botão "Ligar" de 44px, endereço em destaque e "Abrir no mapa". Build, lint e detector do Impeccable limpos; verificado no Edge headless (equipe e ACS, 1440px e 390px, sem erros de console). |

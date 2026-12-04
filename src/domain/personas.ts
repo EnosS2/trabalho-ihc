@@ -18,37 +18,36 @@ export interface Persona {
 }
 
 export const PERSONA: Record<Perfil, Persona> = {
-  acs: {
-    nome: 'Joana Martins',
-    quem: 'Agente comunitária de saúde da UBS Glória, microárea 01. Usa o celular durante as visitas.',
-    motivo:
-      'Precisa saber quem da sua microárea perdeu um retorno e registrar a visita ou o telefonema na hora, sem depender de lista em papel.',
-    tarefas: ['Lista de busca ativa da microárea', 'Ligar com um toque e ver o endereço', 'Registrar tentativas de contato e o resultado'],
-    naoVe: 'Não vê diagnóstico, exame nem tratamento: só que a pessoa precisa voltar à UBS (sigilo).',
-  },
-  executor: {
+  equipe: {
     nome: 'Ana Paula Ribeiro',
-    quem: 'Enfermeira da UBS Glória. Faz testes rápidos o dia todo, entre outros atendimentos.',
+    quem:
+      'Enfermeira da UBS Glória. Faz testes rápidos o dia todo, entre outros atendimentos. O mesmo perfil vale para técnicos de enfermagem e agentes comunitários de saúde, que usam o celular nas visitas.',
     motivo:
-      'Precisa registrar o teste seguindo o fluxograma sem errar a sequência e não perder de vista quem aguarda confirmatório ou tratamento.',
-    tarefas: ['Registrar testagem guiada pelo fluxograma', 'Cadastrar pessoas', 'Conduzir o seguimento e a evolução clínica dos casos', 'Consultar o estoque, sem gerenciar'],
-    naoVe: 'Não vê pessoas de outras UBS nem gerencia estoque, notificação ou usuários.',
+      'Precisa registrar o teste seguindo o fluxograma sem errar a sequência, não perder de vista quem aguarda confirmatório ou tratamento e localizar na comunidade quem perdeu um retorno.',
+    tarefas: [
+      'Registrar testagem guiada pelo fluxograma',
+      'Cadastrar pessoas',
+      'Conduzir o seguimento e a evolução clínica dos casos',
+      'Busca ativa: ligar com um toque, ver o endereço e registrar tentativas de contato',
+      'Consultar o estoque, sem gerenciar',
+    ],
+    naoVe:
+      'Não vê pessoas de outras UBS nem gerencia estoque, notificação ou usuários. O agente comunitário vê só a busca ativa, sem diagnóstico, exame nem tratamento (sigilo).',
   },
-  responsavel_tecnico: {
+  gestao: {
     nome: 'Beatriz Rocha',
-    quem: 'Enfermeira responsável técnica da UBS Glória. Responde pela unidade perante a coordenadoria.',
+    quem:
+      'Enfermeira responsável técnica da UBS Glória. Responde pela unidade perante a coordenadoria. O mesmo perfil vale para a Gestão da Atenção Primária e a Vigilância (DVS).',
     motivo:
-      'Precisa evitar que kits vençam ou faltem, notificar dentro do prazo e mostrar à coordenação os resultados da unidade.',
-    tarefas: ['Tudo do executor', 'Gerenciar o estoque: lotes, baixas e fechamento SISLOGLAB', 'Enviar notificações e ver indicadores da UBS', 'Consultar a auditoria da UBS'],
-    naoVe: 'Não vê pessoas de outras UBS nem configura o sistema.',
-  },
-  gestor: {
-    nome: 'Marcos Pereira',
-    quem: 'Gestão da Atenção Primária e Vigilância (DVS). Acompanha as 10 UBS e as coordenadorias.',
-    motivo:
-      'Precisa comparar UBS e territórios para distribuir insumos e cobrar o seguimento onde ele atrasa, sem acessar dados de pacientes.',
-    tarefas: ['Indicadores por UBS e território', 'Comparar coordenadorias', 'Exportar CSV'],
-    naoVe: 'Não vê nomes, documentos nem evolução clínica: só números agregados.',
+      'Precisa evitar que kits vençam ou faltem, notificar dentro do prazo e comparar a unidade com as outras UBS e territórios para cobrar o seguimento onde ele atrasa.',
+    tarefas: [
+      'Tudo da equipe de saúde',
+      'Gerenciar o estoque: lotes, baixas e fechamento SISLOGLAB',
+      'Enviar notificações',
+      'Indicadores da UBS e da rede: comparar UBS e coordenadorias, exportar CSV',
+      'Consultar a auditoria da UBS',
+    ],
+    naoVe: 'Não vê pessoas de outras UBS (delas, só números agregados) nem configura o sistema.',
   },
   admin: {
     nome: 'Paula Schmitt',

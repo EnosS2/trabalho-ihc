@@ -25,7 +25,7 @@ const PERGUNTAS: { p: string; r: string }[] = [
   },
   {
     p: 'Como funciona a busca ativa?',
-    r: `Se a pessoa perde um prazo presencial (coleta, dose, VDRL ou início de tratamento) por mais de ${P.toleranciaBuscaAtivaDias} dias, o ACS da microárea recebe uma tarefa. Ele vê só que há um retorno pendente, nunca o diagnóstico. A tarefa se resolve sozinha quando a pendência é registrada no caso.`,
+    r: `Se a pessoa perde um prazo presencial (coleta, dose, VDRL ou início de tratamento) por mais de ${P.toleranciaBuscaAtivaDias} dias, abre uma tarefa na busca ativa, com o endereço e o telefone da pessoa. O agente comunitário vê primeiro a própria microárea e registra visitas, telefonemas e mensagens; ele vê só que há um retorno pendente, nunca o diagnóstico. A tarefa se resolve sozinha quando a pendência é registrada no caso.`,
   },
   {
     p: 'Por que o sistema insiste em raça/cor e escolaridade?',

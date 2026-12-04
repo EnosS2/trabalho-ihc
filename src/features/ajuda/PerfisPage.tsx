@@ -7,7 +7,7 @@ import { Aviso, Carregando } from '@/components/ui/Feedback'
 import { PageHeader } from '@/components/ui/Layout'
 import { useUsuariosDemo } from '@/data/hooks'
 import { MINUTOS_PARA_BLOQUEIO } from '@/domain/parametros'
-import { NIVEL_ACESSO, PERMISSOES } from '@/domain/permissoes'
+import { NIVEL_ACESSO, permissoesDe } from '@/domain/permissoes'
 import { PERSONA } from '@/domain/personas'
 import { PERFIL_ROTULO } from '@/domain/rotulos'
 import { cn } from '@/lib/cn'
@@ -108,7 +108,7 @@ export default function PerfisPage() {
               </dl>
 
               <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-                <span className="text-xs text-muted">{PERMISSOES[u.perfil].length} permissões</span>
+                <span className="text-xs text-muted">{permissoesDe(u).length} permissões</span>
                 {atual ? (
                   <span className="flex items-center gap-1 text-sm font-bold text-primary">
                     <Check className="size-4" aria-hidden /> Você está neste perfil

@@ -3,6 +3,7 @@ import { PARAMETROS_PADRAO as P } from '../parametros'
 import { interpretarAgravo } from './fluxograma'
 import {
   aplicarAcao,
+  compararUrgencia,
   avaliarRespostaSorologica,
   curvaSorologica,
   criarCaso,
@@ -255,5 +256,33 @@ describe('curvaSorologica', () => {
       ['2026-03-01', 4],
       ['2026-05-01', 0],
     ])
+  })
+})
+
+describe('ordem de urgência das pendências', () => {
+  const item = (tipo: Parameters<typeof compararUrgencia>[0]['tipo'], prazo: string, extra: Partial<Parameters<typeof compararUrgencia>[0]> = {}) => ({
+    tipo,
+    prazo,
+    vencida: true,
+    ...extra,
+  })
+
+  it('gestante sem penicilina vem antes de uma coleta vencida há meses', () => {
+    const lista = [
+      item('coleta', '2026-06-30', { gestante: false }),
+      item('notificacao', '2026-08-14'),
+      item('inicio_tratamento', '2026-11-04', { gestante: true }),
+    ].sort(compararUrgencia)
+    expect(lista.map((p) => p.tipo)).toEqual(['inicio_tratamento', 'coleta', 'notificacao'])
+  })
+
+  it('no mesmo tipo, gestante primeiro e depois o prazo mais antigo', () => {
+    const lista = [item('dose', '2026-11-01'), item('dose', '2026-11-05', { gestante: true }), item('dose', '2026-10-01')].sort(compararUrgencia)
+    expect(lista.map((p) => p.prazo)).toEqual(['2026-11-05', '2026-10-01', '2026-11-01'])
+  })
+
+  it('vencida antes de no prazo, mesmo de tipo menos urgente', () => {
+    const lista = [item('dose', '2026-11-12', { vencida: false }), item('notificacao', '2026-11-07')].sort(compararUrgencia)
+    expect(lista.map((p) => p.tipo)).toEqual(['notificacao', 'dose'])
   })
 })

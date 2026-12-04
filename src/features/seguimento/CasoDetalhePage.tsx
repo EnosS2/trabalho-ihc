@@ -1,4 +1,4 @@
-import { ClipboardCopy, Eye, EyeOff, MessageSquarePlus, Plus, RotateCcw, Undo2, UserPlus, XCircle } from 'lucide-react'
+import { ClipboardCopy, Eye, EyeOff, MessageSquarePlus, RotateCcw, Undo2, UserPlus, XCircle } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { usePode, useSessaoAtiva } from '@/app/sessao'
@@ -27,6 +27,7 @@ import {
   tratamentoPadrao,
   type AcaoCaso,
   type RegistroDesfazivel,
+  type TipoPendencia,
 } from '@/domain/rules/seguimento'
 import {
   AGRAVO_NOTIFICACAO_ROTULO,
@@ -45,6 +46,22 @@ import { plural } from '@/lib/texto'
 import { ICONE_PENDENCIA } from './componentes'
 
 type TipoDialogo = 'coleta' | 'resultado' | 'tratamento' | 'dose' | 'seguimento' | 'parceria' | 'encerrar' | 'anotar' | null
+
+/** Rótulo curto do botão na linha da pendência (a linha já descreve o que fazer). */
+const ROTULO_NA_LINHA: Partial<Record<Exclude<TipoDialogo, null>, string>> = {
+  coleta: 'Registrar coleta',
+  resultado: 'Registrar resultado',
+  seguimento: 'Registrar VDRL',
+}
+
+/** Diálogo que resolve cada tipo de pendência: o botão fica na própria linha da pendência. */
+const ACAO_DA_PENDENCIA: Partial<Record<TipoPendencia, Exclude<TipoDialogo, null>>> = {
+  coleta: 'coleta',
+  resultado: 'resultado',
+  inicio_tratamento: 'tratamento',
+  dose: 'dose',
+  vdrl: 'seguimento',
+}
 
 const TITULOS_VDRL = ['Não reagente', '1:1', '1:2', '1:4', '1:8', '1:16', '1:32', '1:64', '1:128', '1:256']
 const idLocal = () => Math.random().toString(36).slice(2, 10)
@@ -541,9 +558,9 @@ function QuemVe({ d }: { d: CasoDetalhe }) {
   const sessao = useSessaoAtiva()
   const ubs = sessao.ubs?.nome ?? 'UBS'
   const visoes: { perfil: string; ve: boolean; como: string }[] = [
-    { perfil: `Executor(a) e responsável técnica da ${ubs}`, ve: true, como: 'Evolução completa, com exames, doses e anotações. Podem registrar e desfazer.' },
+    { perfil: `Enfermagem e gestão da ${ubs}`, ve: true, como: 'Evolução completa, com exames, doses e anotações. Podem registrar e desfazer.' },
     { perfil: 'Agente comunitário de saúde', ve: false, como: 'Só que a pessoa precisa voltar à UBS, com endereço e telefone. Sem diagnóstico.' },
-    { perfil: 'Gestão APS / Vigilância', ve: false, como: 'Só números agregados, nos indicadores. Sem nome.' },
+    { perfil: 'Equipe e gestão de outras UBS', ve: false, como: 'Nada do caso. A gestão vê só números agregados, nos indicadores da rede. Sem nome.' },
     { perfil: 'Administração do sistema', ve: false, como: 'Nada do caso. Vê apenas a trilha de auditoria.' },
   ]
   return (
@@ -641,20 +658,29 @@ export default function CasoDetalhePage() {
   const { etapas, atual } = etapasDoCaso(caso.agravo, status)
 
   // Ações contextuais: só aparecem quando fazem sentido (reconhecer em vez de lembrar).
-  const acoes: { tipo: Exclude<TipoDialogo, null>; rotulo: string; icone: typeof Plus; primaria?: boolean }[] = []
+  const acoes: { tipo: Exclude<TipoDialogo, null>; rotulo: string; primaria?: boolean }[] = []
   if (!encerrado) {
-    if (!c.dispensado && !c.coletadoEm) acoes.push({ tipo: 'coleta', rotulo: 'Registrar coleta do confirmatório', icone: ICONE.confirmatorio, primaria: true })
-    if (c.coletadoEm && !c.resultado) acoes.push({ tipo: 'resultado', rotulo: 'Registrar resultado', icone: ICONE.confirmatorio, primaria: true })
+    if (!c.dispensado && !c.coletadoEm) acoes.push({ tipo: 'coleta', rotulo: 'Registrar coleta do confirmatório', primaria: true })
+    if (c.coletadoEm && !c.resultado) acoes.push({ tipo: 'resultado', rotulo: 'Registrar resultado', primaria: true })
     const precisaTratar = c.resultado === 'confirmado' || (sifilis && caso.gestante)
-    if (precisaTratar && !t?.iniciadoEm) acoes.push({ tipo: 'tratamento', rotulo: sifilis ? 'Aplicar 1ª dose' : 'Registrar início do tratamento', icone: ICONE.tratamento, primaria: true })
-    if (t?.iniciadoEm && t.doses.some((d) => !d.aplicadaEm)) acoes.push({ tipo: 'dose', rotulo: `Aplicar ${t.doses.find((d) => !d.aplicadaEm)!.numero}ª dose`, icone: ICONE.tratamento, primaria: true })
-    if (sifilis && t?.iniciadoEm) acoes.push({ tipo: 'seguimento', rotulo: 'Registrar VDRL de seguimento', icone: ICONE.seguimento })
-    if (sifilis) acoes.push({ tipo: 'parceria', rotulo: 'Adicionar parceria', icone: UserPlus })
+    if (precisaTratar && !t?.iniciadoEm) acoes.push({ tipo: 'tratamento', rotulo: sifilis ? 'Aplicar 1ª dose' : 'Registrar início do tratamento', primaria: true })
+    if (t?.iniciadoEm && t.doses.some((d) => !d.aplicadaEm)) acoes.push({ tipo: 'dose', rotulo: `Aplicar ${t.doses.find((d) => !d.aplicadaEm)!.numero}ª dose`, primaria: true })
+    if (sifilis && t?.iniciadoEm) acoes.push({ tipo: 'seguimento', rotulo: 'Registrar VDRL de seguimento' })
+    if (sifilis) acoes.push({ tipo: 'parceria', rotulo: 'Adicionar parceria' })
   }
-  acoes.push({ tipo: 'anotar', rotulo: 'Anotar', icone: MessageSquarePlus })
-  if (!encerrado) acoes.push({ tipo: 'encerrar', rotulo: 'Encerrar caso', icone: ICONE.ok })
-  // Uma única ação primária por vez (pregnância): a primeira na ordem do cuidado; as outras viram secundárias.
-  const primaria = acoes.find((a) => a.primaria)?.tipo
+  acoes.push({ tipo: 'anotar', rotulo: 'Anotar' })
+  if (!encerrado) acoes.push({ tipo: 'encerrar', rotulo: 'Encerrar caso' })
+  // Cada pendência leva o botão que a resolve. As pendências já vêm na ordem de urgência (compararUrgencia),
+  // então a ação primária (uma só, pregnância) é a da primeira pendência que tem ação: a mais urgente, não a
+  // primeira na ordem do cuidado. O que não resolve pendência (anotar, encerrar...) fica em "Outras ações".
+  const acaoPorTipo = new Map(acoes.map((a) => [a.tipo, a]))
+  const linhas = data.pendencias.map((p) => {
+    const tipo = p.tipo === 'parceria' ? (caso.parcerias.length === 0 ? 'parceria' : undefined) : ACAO_DA_PENDENCIA[p.tipo]
+    return { p, acao: tipo ? acaoPorTipo.get(tipo) : undefined }
+  })
+  const primaria = linhas.find((l) => l.acao)?.acao?.tipo ?? acoes.find((a) => a.primaria)?.tipo
+  const naLinha = new Set(linhas.map((l) => l.acao?.tipo))
+  const outrasAcoes = acoes.filter((a) => !naLinha.has(a.tipo))
   const podeReabrir = encerrado && !motivoParaNaoDesfazer(caso, { tipo: 'desfecho' })
 
   const botaoDesfazer = (r: RegistroDesfazivel) => (
@@ -702,35 +728,51 @@ export default function CasoDetalhePage() {
                 <Aviso tom="sucesso">{encerrado ? 'Caso encerrado.' : 'Nenhuma pendência no momento.'}</Aviso>
               ) : (
                 <ul className="flex flex-col gap-2">
-                  {data.pendencias.map((p) => {
+                  {linhas.map(({ p, acao }) => {
                     const Icone = ICONE_PENDENCIA[p.tipo]
+                    const link = p.tipo === 'parceria' ? { href: '#t-parc', rotulo: 'Ver parcerias' } : p.tipo === 'notificacao' ? { href: '#t-notif', rotulo: 'Ver ficha' } : undefined
                     return (
-                      <li key={p.chave} className="flex flex-wrap items-center gap-3 rounded-lg border border-border p-3">
-                        <Icone className={p.vencida ? 'size-5 text-danger' : 'size-5 text-primary'} aria-hidden />
-                        <span className="flex-1 font-bold">{p.descricao}</span>
-                        <PrazoBadge prazo={p.prazo} diasRestantes={p.diasRestantes} />
+                      <li key={p.chave} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border p-3">
+                        <Icone className={p.vencida ? 'size-5 shrink-0 text-danger' : 'size-5 shrink-0 text-primary'} aria-hidden />
+                        <span className="min-w-0 flex-1 basis-48">
+                          <span className="block font-bold">{p.descricao}</span>
+                          <span className="mt-1 flex">
+                            <PrazoBadge prazo={p.prazo} diasRestantes={p.diasRestantes} />
+                          </span>
+                        </span>
+                        {podeEditar && acao ? (
+                          <Button variante={acao.tipo === primaria ? 'primario' : 'secundario'} onClick={() => setDialogo(acao.tipo)} className="w-full sm:w-auto">
+                            {ROTULO_NA_LINHA[acao.tipo] ?? acao.rotulo}
+                          </Button>
+                        ) : link ? (
+                          <a href={link.href} className="inline-flex min-h-11 items-center rounded-md px-2 text-sm font-bold text-primary hover:bg-primary-soft">
+                            {link.rotulo}
+                          </a>
+                        ) : null}
                       </li>
                     )
                   })}
                 </ul>
               )}
-              {podeEditar && (
-                <div className="flex flex-wrap gap-2 border-t border-border pt-4">
-                  {podeReabrir && (
-                    <Button variante="secundario" icone={RotateCcw} onClick={() => setADesfazer({ tipo: 'desfecho' })}>
-                      Reabrir caso
-                    </Button>
-                  )}
-                  {acoes.map((a) => (
-                    <Button
-                      key={a.tipo}
-                      variante={a.tipo === primaria ? 'primario' : a.tipo === 'encerrar' ? 'fantasma' : 'secundario'}
-                      icone={a.icone}
-                      onClick={() => setDialogo(a.tipo)}
-                    >
-                      {a.rotulo}
-                    </Button>
-                  ))}
+              {podeEditar && (outrasAcoes.length > 0 || podeReabrir) && (
+                <div className="flex flex-col gap-2 border-t border-border pt-4">
+                  <p className="text-sm text-muted">Outras ações</p>
+                  <div className="flex flex-wrap gap-2">
+                    {podeReabrir && (
+                      <Button variante="secundario" icone={RotateCcw} onClick={() => setADesfazer({ tipo: 'desfecho' })}>
+                        Reabrir caso
+                      </Button>
+                    )}
+                    {outrasAcoes.map((a) => (
+                      <Button
+                        key={a.tipo}
+                        variante={a.tipo === primaria ? 'primario' : a.tipo === 'encerrar' || a.tipo === 'anotar' ? 'fantasma' : 'secundario'}
+                        onClick={() => setDialogo(a.tipo)}
+                      >
+                        {a.rotulo}
+                      </Button>
+                    ))}
+                  </div>
                 </div>
               )}
             </CardBody>

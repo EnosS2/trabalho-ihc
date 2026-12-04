@@ -44,7 +44,10 @@ export function ListaPendencias({ itens, vazio }: { itens: PendenciaPainel[]; va
                   <AgravoBadge agravo={p.agravo} />
                   {p.gestante && <GestanteBadge />}
                 </span>
-                <span className="block text-sm text-muted">{p.descricao}</span>
+                <span className="block text-sm text-muted">
+                  {p.descricao}
+                  {p.emBuscaAtiva && '. Na busca ativa'}
+                </span>
               </span>
               <span className="col-start-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:col-start-3 sm:flex-col sm:items-end">
                 <PrazoBadge prazo={p.prazo} diasRestantes={p.diasRestantes} />

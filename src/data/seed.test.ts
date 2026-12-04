@@ -29,7 +29,7 @@ describe('seed de demonstração', () => {
     )
   })
 
-  it('gera busca ativa para a microárea da ACS demo', () => {
+  it('gera busca ativa para a microárea da agente comunitária Joana', () => {
     const tarefas = banco.tarefas.filter((t) => t.microareaId === `${UBS_DEMO}-ma01` && t.status === 'aberta')
     expect(tarefas.length).toBeGreaterThan(0)
   })

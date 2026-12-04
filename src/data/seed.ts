@@ -126,11 +126,10 @@ export function gerarBancoDemo(hoje: ISODate = hojeISO()): Banco {
   }
 
   const demo: Usuario[] = [
-    { id: 'usr-ana', nome: 'Ana Paula Ribeiro', perfil: 'executor', cargo: 'Enfermeira', email: 'ana.ribeiro@demo.poa', ubsId: UBS_DEMO, ativo: true },
-    { id: 'usr-carlos', nome: 'Carlos Eduardo Lima', perfil: 'executor', cargo: 'Técnico de enfermagem', email: 'carlos.lima@demo.poa', ubsId: UBS_DEMO, ativo: true },
-    { id: 'usr-beatriz', nome: 'Beatriz Rocha', perfil: 'responsavel_tecnico', cargo: 'Enfermeira responsável técnica', email: 'beatriz.rocha@demo.poa', ubsId: UBS_DEMO, ativo: true },
-    { id: 'usr-joana', nome: 'Joana Martins', perfil: 'acs', cargo: 'Agente comunitária de saúde', email: 'joana.martins@demo.poa', ubsId: UBS_DEMO, microareaId: `${UBS_DEMO}-ma01`, ativo: true },
-    { id: 'usr-marcos', nome: 'Marcos Pereira', perfil: 'gestor', cargo: 'Gestão APS / DVS', email: 'marcos.pereira@demo.poa', ativo: true },
+    { id: 'usr-ana', nome: 'Ana Paula Ribeiro', perfil: 'equipe', cargo: 'Enfermeira', email: 'ana.ribeiro@demo.poa', ubsId: UBS_DEMO, ativo: true },
+    { id: 'usr-carlos', nome: 'Carlos Eduardo Lima', perfil: 'equipe', cargo: 'Técnico de enfermagem', email: 'carlos.lima@demo.poa', ubsId: UBS_DEMO, ativo: true },
+    { id: 'usr-beatriz', nome: 'Beatriz Rocha', perfil: 'gestao', cargo: 'Enfermeira responsável técnica', email: 'beatriz.rocha@demo.poa', ubsId: UBS_DEMO, ativo: true },
+    { id: 'usr-joana', nome: 'Joana Martins', perfil: 'equipe', cargo: 'Agente comunitária de saúde', email: 'joana.martins@demo.poa', ubsId: UBS_DEMO, microareaId: `${UBS_DEMO}-ma01`, ativo: true },
     { id: 'usr-paula', nome: 'Paula Schmitt', perfil: 'admin', cargo: 'Suporte de TI', email: 'paula.schmitt@demo.poa', ativo: true },
   ]
   banco.usuarios.push(...demo)
@@ -139,23 +138,24 @@ export function gerarBancoDemo(hoje: ISODate = hojeISO()): Banco {
     const extras: Omit<Usuario, 'id'>[] =
       u.id === UBS_DEMO
         ? [
-            { nome: 'Rosane Prestes', perfil: 'acs', cargo: 'Agente comunitária de saúde', email: '', ubsId: u.id, microareaId: `${u.id}-ma02`, ativo: true },
-            { nome: 'Everton Schmitt', perfil: 'acs', cargo: 'Agente comunitário de saúde', email: '', ubsId: u.id, microareaId: `${u.id}-ma03`, ativo: true },
+            { nome: 'Rosane Prestes', perfil: 'equipe', cargo: 'Agente comunitária de saúde', email: '', ubsId: u.id, microareaId: `${u.id}-ma02`, ativo: true },
+            { nome: 'Everton Schmitt', perfil: 'equipe', cargo: 'Agente comunitário de saúde', email: '', ubsId: u.id, microareaId: `${u.id}-ma03`, ativo: true },
           ]
         : [
-            { nome: nomeProfissional(true), perfil: 'executor', cargo: 'Enfermeira', email: '', ubsId: u.id, ativo: true },
-            { nome: nomeProfissional(false), perfil: 'executor', cargo: 'Técnico de enfermagem', email: '', ubsId: u.id, ativo: true },
-            { nome: nomeProfissional(true), perfil: 'responsavel_tecnico', cargo: 'Enfermeira responsável técnica', email: '', ubsId: u.id, ativo: true },
-            { nome: nomeProfissional(true), perfil: 'acs', cargo: 'Agente comunitária de saúde', email: '', ubsId: u.id, microareaId: `${u.id}-ma01`, ativo: true },
-            { nome: nomeProfissional(false), perfil: 'acs', cargo: 'Agente comunitário de saúde', email: '', ubsId: u.id, microareaId: `${u.id}-ma02`, ativo: true },
+            { nome: nomeProfissional(true), perfil: 'equipe', cargo: 'Enfermeira', email: '', ubsId: u.id, ativo: true },
+            { nome: nomeProfissional(false), perfil: 'equipe', cargo: 'Técnico de enfermagem', email: '', ubsId: u.id, ativo: true },
+            { nome: nomeProfissional(true), perfil: 'gestao', cargo: 'Enfermeira responsável técnica', email: '', ubsId: u.id, ativo: true },
+            { nome: nomeProfissional(true), perfil: 'equipe', cargo: 'Agente comunitária de saúde', email: '', ubsId: u.id, microareaId: `${u.id}-ma01`, ativo: true },
+            { nome: nomeProfissional(false), perfil: 'equipe', cargo: 'Agente comunitário de saúde', email: '', ubsId: u.id, microareaId: `${u.id}-ma02`, ativo: true },
           ]
     extras.forEach((e, i) => {
       const email = e.email || `${e.nome.split(' ')[0].toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')}.${u.id.slice(4)}${i}@demo.poa`
       banco.usuarios.push({ ...e, email, id: `usr-${u.id.slice(4)}-${i}` })
     })
   }
+  /** Quem testa na UBS: equipe e gestão, sem os agentes comunitários (lotados numa microárea). */
   const executores = (ubsId: string) =>
-    banco.usuarios.filter((u) => u.ubsId === ubsId && (u.perfil === 'executor' || u.perfil === 'responsavel_tecnico'))
+    banco.usuarios.filter((u) => u.ubsId === ubsId && !u.microareaId && (u.perfil === 'equipe' || u.perfil === 'gestao'))
 
   // ---------- Estoque ----------
   let seqLote = 0
@@ -179,7 +179,7 @@ export function gerarBancoDemo(hoje: ISODate = hojeISO()): Banco {
       tipo: 'entrada',
       quantidade: qtd,
       data: recebidoEm,
-      usuarioId: executores(ubsId).find((u) => u.perfil === 'responsavel_tecnico')?.id ?? 'usr-beatriz',
+      usuarioId: executores(ubsId).find((u) => u.perfil === 'gestao')?.id ?? 'usr-beatriz',
       motivo: 'Recebimento do almoxarifado central',
     })
     return lote
@@ -456,7 +456,7 @@ export function gerarBancoDemo(hoje: ISODate = hojeISO()): Banco {
     if (envio > hoje) continue
     n.status = 'enviada'
     n.enviadaEm = `${envio}T${String(int(8, 17)).padStart(2, '0')}:${String(int(0, 59)).padStart(2, '0')}:00`
-    n.enviadaPorId = executores(n.ubsId).find((u) => u.perfil === 'responsavel_tecnico')?.id
+    n.enviadaPorId = executores(n.ubsId).find((u) => u.perfil === 'gestao')?.id
     n.protocolo = n.destino === 'sentinela' ? `SEN-${envio.slice(0, 4)}-${int(100000, 999999)}` : `E-mail DVS ${envio}`
   }
 
@@ -552,7 +552,7 @@ export function gerarBancoDemo(hoje: ISODate = hojeISO()): Banco {
   sincronizarBuscaAtiva(banco, hoje)
   for (const t of banco.tarefas.filter((t) => t.status === 'aberta')) {
     if (chance(0.5)) {
-      const acs = banco.usuarios.find((u) => u.perfil === 'acs' && u.microareaId === t.microareaId)
+      const acs = banco.usuarios.find((u) => u.microareaId === t.microareaId)
       t.tentativas.push({
         id: `tent-${t.id}`,
         data: somarDias(t.criadaEm, int(0, 3)) > hoje ? hoje : somarDias(t.criadaEm, int(0, 3)),

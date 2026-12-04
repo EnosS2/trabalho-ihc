@@ -45,13 +45,11 @@ const PERMISSAO_ROTULO: Record<Permissao, string> = {
   'config.gerir': 'Usuários e parâmetros',
 }
 
-const PERFIS: Perfil[] = ['acs', 'executor', 'responsavel_tecnico', 'gestor', 'admin']
+const PERFIS: Perfil[] = ['equipe', 'gestao', 'admin']
 
 const TELAS: Record<Perfil, { telas: string; acoes: string[] }> = {
-  acs: { telas: 'Painel do ACS e busca ativa (projetada primeiro para celular)', acoes: ['Ver quem precisa voltar à UBS na sua microárea', 'Ligar com um toque (link tel:)', 'Registrar visita, telefonema ou mensagem e o resultado'] },
-  executor: { telas: 'Painel do dia, Nova testagem, Testagens, Pessoas, Seguimento', acoes: ['Registrar testagem guiada pelo fluxograma (próximo teste, lote FEFO, conduta)', 'Cadastrar pessoa já com os campos da notificação', 'Registrar coleta, resultado, doses, VDRL, parcerias e desfecho'] },
-  responsavel_tecnico: { telas: 'Tudo do executor, mais Estoque, Notificações, Indicadores da UBS e Auditoria', acoes: ['Entrada, baixa e ajuste de lotes; fechamento SISLOGLAB em CSV', 'Conferir completude e registrar envio ao Sentinela/DVS', 'Acompanhar a cascata do cuidado da UBS'] },
-  gestor: { telas: 'Painel da rede e indicadores por coordenadoria e UBS', acoes: ['Comparar territórios (ex.: coleta no prazo, tratamento iniciado)', 'Filtrar período, coordenadoria e UBS', 'Exportar CSV, sem dados identificados'] },
+  equipe: { telas: 'Painel do dia, Nova testagem, Testagens, Pessoas, Seguimento e Busca ativa (projetada primeiro para celular)', acoes: ['Registrar testagem guiada pelo fluxograma (próximo teste, lote FEFO, conduta)', 'Cadastrar pessoa já com os campos da notificação', 'Registrar coleta, resultado, doses, VDRL, parcerias e desfecho', 'Busca ativa: ligar com um toque (link tel:) e registrar visita, telefonema ou mensagem'] },
+  gestao: { telas: 'Tudo da equipe, mais Estoque, Notificações, Indicadores (UBS e rede) e Auditoria', acoes: ['Entrada, baixa e ajuste de lotes; fechamento SISLOGLAB em CSV', 'Conferir completude e registrar envio ao Sentinela/DVS', 'Comparar UBS e coordenadorias; exportar CSV sem dados identificados'] },
   admin: { telas: 'Painel administrativo, Configurações e Auditoria', acoes: ['Criar usuários e atribuir perfil/lotação', 'Ajustar prazos e estoque mínimo', 'Consultar a trilha de auditoria'] },
 }
 
@@ -210,7 +208,7 @@ export default function GuiaInterfacePage() {
               </table>
             </div>
             <Aviso tom="info" className="mt-4" titulo="Minimização de dados (LGPD)">
-              O ACS vê só nome, endereço e telefone de quem precisa voltar, nunca o diagnóstico. O gestor vê apenas números
+              Equipe e gestão veem dados identificados só da própria UBS; das outras UBS, a gestão vê apenas números
               agregados. O administrador não acessa dados clínicos.
             </Aviso>
           </Secao>
@@ -274,7 +272,7 @@ export default function GuiaInterfacePage() {
               <li>• Tabelas viram cartões com pares rótulo/valor em telas pequenas, sem rolagem horizontal.</li>
               <li>• Grades de 1, 2 e 4 colunas para indicadores; quadro de casos rola horizontalmente.</li>
               <li>• Alvos de toque de no mínimo 44px; barra de ações fixa no rodapé do assistente.</li>
-              <li>• Busca ativa pensada para o celular do ACS: telefone clicável, endereço em destaque.</li>
+              <li>• Busca ativa pensada para o celular do agente comunitário: telefone clicável, endereço em destaque.</li>
             </ul>
           </Secao>
 

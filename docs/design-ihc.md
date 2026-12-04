@@ -7,16 +7,16 @@ A mesma informação aparece, com os componentes reais, em **Ajuda → Guia de i
 
 ## 1. Perfis de usuários (níveis de acesso)
 
-O sistema tem cinco perfis em níveis hierárquicos. O menu, as rotas, os botões e a API aplicam a mesma matriz
+O sistema tem três perfis em níveis hierárquicos. Eram cinco; agente comunitário e executor viraram um perfil só
+(equipe de saúde), e responsável técnico e Gestão APS / Vigilância viraram outro (gestão e vigilância), cada um com a
+soma das permissões dos dois. O menu, as rotas, os botões e a API aplicam a mesma matriz
 de permissões (`src/domain/permissoes.ts`). A API não depende do menu escondido: ela recusa o que o perfil não pode fazer.
 
 | Nível | Perfil | Quem é | Escopo dos dados |
 |---|---|---|---|
-| 1 | Agente comunitário de saúde (ACS) | Faz a busca ativa no território | Só a própria microárea, **sem diagnóstico** |
-| 2 | Executor(a) de teste rápido | Enfermeiro(a) ou técnico(a) | A própria UBS |
-| 3 | Responsável técnico(a) (RT) | Enfermeiro(a) que responde pela UBS | A própria UBS, com funções de gestão |
-| 4 | Gestão APS / Vigilância | Coordenadoria, DVS | Toda a rede, **só agregado** |
-| 5 | Administração do sistema | Suporte de TI | Configuração, **sem dado clínico** |
+| 1 | Equipe de saúde | Agente comunitário (ACS) e executor(a) de teste rápido: enfermeiro(a) ou técnico(a) | A própria UBS |
+| 2 | Gestão e vigilância | Responsável técnico(a) (RT) da UBS e Gestão APS / Vigilância (DVS) | A própria UBS, com funções de gestão; das outras UBS, **só agregado** |
+| 3 | Administração do sistema | Suporte de TI | Configuração, **sem dado clínico** |
 
 ### Pessoa típica de cada perfil (nome e motivo de uso)
 
@@ -26,10 +26,8 @@ Fonte única: `src/domain/personas.ts`.
 
 | Perfil | Nome | Quem é | Motivo de uso | O que não vê |
 |---|---|---|---|---|
-| ACS | Joana Martins | Agente comunitária da UBS Glória; usa o celular nas visitas | Saber quem da microárea perdeu um retorno e registrar a visita ou o telefonema na hora, sem lista em papel | Diagnóstico, exame e tratamento |
-| Executor(a) | Ana Paula Ribeiro | Enfermeira da UBS Glória; faz testes rápidos o dia todo | Registrar o teste seguindo o fluxograma sem errar a sequência e não perder quem aguarda confirmatório ou tratamento | Outras UBS; gestão de estoque, notificação e usuários |
-| Responsável técnica | Beatriz Rocha | Enfermeira RT da UBS Glória; responde pela unidade | Evitar que kits vençam ou faltem, notificar no prazo e mostrar os resultados da unidade | Outras UBS; configuração do sistema |
-| Gestão APS / Vigilância | Marcos Pereira | Gestão da APS e DVS; acompanha as 10 UBS | Comparar UBS e territórios para distribuir insumos e cobrar o seguimento, sem dados de pacientes | Nomes, documentos e evolução clínica |
+| Equipe de saúde | Ana Paula Ribeiro | Enfermeira da UBS Glória; faz testes rápidos o dia todo. O perfil vale também para técnicos e agentes comunitários, que usam o celular nas visitas | Registrar o teste seguindo o fluxograma sem errar a sequência, não perder quem aguarda confirmatório ou tratamento e localizar quem perdeu um retorno | Outras UBS; gestão de estoque, notificação e usuários |
+| Gestão e vigilância | Beatriz Rocha | Enfermeira RT da UBS Glória; responde pela unidade. O perfil vale também para a Gestão da APS e a DVS | Evitar que kits vençam ou faltem, notificar no prazo e comparar a unidade com as outras UBS e territórios | Pessoas de outras UBS (só números agregados); configuração do sistema |
 | Administração | Paula Schmitt | Suporte de TI da Secretaria | Liberar e bloquear acessos, ajustar prazos e investigar na auditoria quem fez o quê | Dados clínicos e cadastros de pessoas |
 
 ### Como o sistema garante que o perfil é de quem está usando
@@ -47,8 +45,10 @@ Fonte única: `src/domain/personas.ts`.
 - **Identidade sempre à vista.** Nome, perfil e UBS de quem está conectado aparecem no alto de todas as telas
   (ver seção 3).
 
-**Minimização de dados (LGPD).** Cada perfil vê só o necessário. O ACS vê nome, endereço e telefone de quem
-precisa voltar à UBS, mas não vê o motivo clínico. O gestor vê números. O administrador vê usuários e auditoria.
+**Minimização de dados (LGPD).** Cada perfil vê só o necessário. Equipe e gestão veem dados identificados só da
+própria UBS; das outras UBS, a gestão vê apenas números agregados. O agente comunitário está no perfil da equipe,
+mas, lotado numa microárea, vê só a busca ativa (nome, endereço e telefone de quem precisa voltar, sem o motivo
+clínico) e não abre caso, testagem nem cadastro. O administrador vê usuários e auditoria.
 CNS e CPF aparecem mascarados nas listas (`•••• 1234`) e só se revelam no cadastro, por ação explícita. Toda
 visualização de cadastro é registrada na auditoria.
 
@@ -56,10 +56,8 @@ visualização de cadastro é registrada na auditoria.
 
 | Perfil | Telas | Principais ações |
 |---|---|---|
-| ACS | Painel do ACS, Busca ativa | Ver quem precisa voltar; ligar com um toque; registrar visita, telefonema ou mensagem e o resultado |
-| Executor | Painel do dia, Nova testagem, Testagens, Pessoas, Seguimento | Registrar a testagem guiada pelo fluxograma; cadastrar pessoa; registrar coleta, resultado, doses, VDRL, parcerias e desfecho |
-| RT | Tudo do executor + Estoque, Notificações, Indicadores da UBS, Auditoria | Entrada, baixa e ajuste de lotes; fechamento SISLOGLAB (CSV); conferir completude e registrar envio da notificação |
-| Gestor | Painel da rede, Indicadores | Comparar coordenadorias e UBS; filtrar período; exportar CSV |
+| Equipe de saúde | Painel do dia, Nova testagem, Testagens, Pessoas, Seguimento, Busca ativa | Registrar a testagem guiada pelo fluxograma; cadastrar pessoa; registrar coleta, resultado, doses, VDRL, parcerias e desfecho; ligar com um toque e registrar visita, telefonema ou mensagem (o agente comunitário abre a busca ativa na própria microárea) |
+| Gestão e vigilância | Tudo da equipe + Estoque, Notificações, Indicadores (UBS e rede), Auditoria | Entrada, baixa e ajuste de lotes; fechamento SISLOGLAB (CSV); conferir completude e registrar envio da notificação; comparar coordenadorias e UBS; exportar CSV |
 | Admin | Painel administrativo, Configurações, Auditoria | Usuários e lotação; prazos e estoque mínimo; restaurar demonstração |
 
 Cada perfil entra num **painel próprio** com as tarefas do dia, sem telas que não usa.
@@ -71,7 +69,7 @@ Cada perfil entra num **painel próprio** com as tarefas do dia, sem telas que n
   Se for gestante com sífilis reagente, o sistema pergunta se a 1ª dose foi aplicada, conforme a Nota Técnica CAIST/SMS.
 - **Seguimento do caso.** Uma trilha mostra Teste → Confirmação → Tratamento → Seguimento → Desfecho. As ações são
   contextuais: só aparece o botão que faz sentido no momento (reconhecer em vez de lembrar).
-- **Evolução clínica (detalhe do caso).** Para quem tem acesso (executor e RT da UBS), a evolução é uma linha do
+- **Evolução clínica (detalhe do caso).** Para quem tem acesso (equipe de saúde e gestão da UBS), a evolução é uma linha do
   tempo única, do registro mais recente ao mais antigo: teste rápido, coleta e resultado do confirmatório, início
   do tratamento e cada dose, exames de seguimento, tentativas de busca ativa, anotações da equipe (com autor),
   notificação e desfecho. Na sífilis, acima da linha do tempo, um gráfico mostra a **titulação do VDRL ao longo do
@@ -79,8 +77,8 @@ Cada perfil entra num **painel próprio** com as tarefas do dia, sem telas que n
   ("resposta adequada", "investigar falha ou reinfecção"); o gráfico tem alternativa em tabela. Ao lado, o quadro
   **"Quem vê esta evolução"** diz com qual conta você está vendo, como cada perfil vê (ou não vê) o caso e lista os
   últimos acessos e registros, tirados da auditoria. Abrir o caso gera um registro de acesso (um a cada 10
-  minutos por pessoa). Quem não tem acesso não vê a evolução: o ACS vê só que a pessoa precisa voltar à UBS; a
-  gestão vê números; a administração, só a auditoria.
+  minutos por pessoa). Quem não tem acesso não vê a evolução: equipe e gestão de outras UBS não veem o caso (a
+  gestão vê só números agregados); a administração, só a auditoria.
 - **Busca ativa.** É criada automaticamente quando alguém perde um prazo presencial e resolvida automaticamente quando a pendência é registrada.
 
 ## 3. Composição
@@ -143,7 +141,7 @@ Cada perfil entra num **painel próprio** com as tarefas do dia, sem telas que n
 - Alvos de toque têm no mínimo 44px.
 - **Quem está conectado, em qualquer largura:** de 640px para cima, nome e "perfil, UBS" ficam no botão do menu do
   usuário; no celular, onde não cabem ali, ficam numa faixa fina logo abaixo da barra superior, sempre visível.
-- A busca ativa foi desenhada para o celular do ACS: telefone clicável (`tel:`) e endereço em destaque.
+- A busca ativa foi desenhada para o celular do agente comunitário: telefone clicável (`tel:`) e endereço em destaque.
 
 ## 4. Harmonia de cores e paleta
 

@@ -7,7 +7,8 @@ export type ISODate = string
 
 // ---------- Organização ----------
 
-export type Perfil = 'acs' | 'executor' | 'responsavel_tecnico' | 'gestor' | 'admin'
+/** `equipe`: ACS e executor(a) de teste rápido. `gestao`: responsável técnico(a) e Gestão APS / Vigilância. */
+export type Perfil = 'equipe' | 'gestao' | 'admin'
 
 export interface Territorio {
   id: string

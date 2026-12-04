@@ -47,7 +47,7 @@ function CartaoCaso({ r }: { r: CasoResumo }) {
 }
 
 export default function SeguimentoPage() {
-  const [visao, setVisao] = useEstadoNaUrl<'quadro' | 'lista'>('visao', 'quadro', ['quadro', 'lista'])
+  const [visao, setVisao] = useEstadoNaUrl<'quadro' | 'lista'>('visao', 'lista', ['quadro', 'lista'])
   const [agravo, setAgravo] = useEstadoNaUrl<Agravo | ''>('agravo', '', ['', ...AGRAVOS])
   const [termo, setTermo] = useEstadoNaUrl('q', '')
   const [encerrados, setEncerrados] = useBooleanoNaUrl('encerrados')
@@ -64,7 +64,11 @@ export default function SeguimentoPage() {
     <>
       <PageHeader
         titulo="Seguimento de casos"
-        descricao="Cada caso reagente, do teste rápido ao desfecho. Bordas vermelhas indicam prazo vencido."
+        descricao={
+          visao === 'lista'
+            ? 'Cada caso reagente, do teste rápido ao desfecho, do mais urgente ao menos urgente.'
+            : 'Cada caso reagente, por etapa. Bordas vermelhas indicam prazo vencido.'
+        }
       />
       <Card className="mb-4">
         <CardBody className="grid gap-3 pt-5 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_auto]">
@@ -90,8 +94,8 @@ export default function SeguimentoPage() {
               valor={visao}
               onChange={setVisao}
               opcoes={[
-                { valor: 'quadro', rotulo: <><Columns3 className="size-4" aria-hidden /> Quadro</> },
                 { valor: 'lista', rotulo: <><List className="size-4" aria-hidden /> Lista</> },
+                { valor: 'quadro', rotulo: <><Columns3 className="size-4" aria-hidden /> Quadro</> },
               ]}
             />
           </div>

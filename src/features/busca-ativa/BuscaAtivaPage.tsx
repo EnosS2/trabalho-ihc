@@ -9,8 +9,8 @@ export default function BuscaAtivaPage() {
       <PageHeader
         titulo="Busca ativa"
         descricao={
-          usuario.perfil === 'acs'
-            ? `Pessoas da ${microarea?.descricao.toLowerCase() ?? 'sua microárea'} com retorno pendente na UBS.`
+          usuario.microareaId
+            ? `Pessoas que perderam um prazo presencial. Abre na ${microarea?.descricao.toLowerCase() ?? 'sua microárea'}; troque a microárea para ver as outras.`
             : 'Pessoas que perderam um prazo presencial. A tarefa se resolve sozinha quando a pendência é registrada no caso.'
         }
       />

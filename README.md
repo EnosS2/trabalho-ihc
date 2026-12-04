@@ -7,7 +7,7 @@ O Sentinela registra quem foi **diagnosticado**. Este sistema cobre o que aconte
 dentro da UBS:
 
 - **Testagem guiada pelo fluxograma** do Ministério da Saúde: o sistema indica o próximo teste, o lote a usar (FEFO) e a conduta.
-- **Seguimento** de cada caso reagente até o desfecho, com prazos, doses, VDRL, parcerias e **busca ativa** automática pelo ACS.
+- **Seguimento** de cada caso reagente até o desfecho, com prazos, doses, VDRL, parcerias e **busca ativa** automática na microárea da pessoa.
 - **Estoque por lote**, com baixa automática a cada teste, alertas de validade e fechamento mensal no formato do SISLOGLAB (CSV).
 - **Notificação completa**, com pontuação de completude da ficha antes do envio ao Sentinela ou à DVS.
 - **Indicadores** por UBS e coordenadoria (cascata do cuidado).
@@ -30,10 +30,9 @@ O sistema abre na tela de login (fictício: as senhas só existem na API mock). 
 
 | Perfil | Pessoa demo | E-mail | Senha | O que experimentar |
 |---|---|---|---|---|
-| ACS | Joana Martins | `joana.martins@demo.poa` | `acs123` | Busca ativa no celular (sem diagnóstico visível) |
-| Executor(a) | Ana Paula Ribeiro | `ana.ribeiro@demo.poa` | `executor123` | **Nova testagem** (teste um TR1 reagente de HIV); caso da gestante *Camila Brum Vargas* (2ª dose atrasada) |
-| Responsável técnica | Beatriz Rocha | `beatriz.rocha@demo.poa` | `rt123` | Estoque (lote vencido, HBsAg abaixo do mínimo), Notificações, Indicadores |
-| Gestão APS/DVS | Marcos Pereira | `marcos.pereira@demo.poa` | `gestor123` | Indicadores comparando coordenadorias |
+| Equipe de saúde (ACS e executor) | Ana Paula Ribeiro | `ana.ribeiro@demo.poa` | `equipe123` | **Nova testagem** (teste um TR1 reagente de HIV); caso da gestante *Camila Brum Vargas* (2ª dose atrasada); busca ativa no celular |
+| Gestão e vigilância (RT e Gestão APS/DVS) | Beatriz Rocha | `beatriz.rocha@demo.poa` | `gestao123` | Estoque (lote vencido, HBsAg abaixo do mínimo), Notificações, Indicadores da UBS e comparando coordenadorias |
+| (Equipe, agente comunitária) | Joana Martins | `joana.martins@demo.poa` | `acs123` | Fora da lista do login: mostra o sigilo do ACS (painel = busca ativa da microárea, sem diagnóstico) |
 | Administração | Paula Schmitt | `paula.schmitt@demo.poa` | `admin123` | Usuários, prazos, restaurar dados de demonstração |
 
 ## Documentação

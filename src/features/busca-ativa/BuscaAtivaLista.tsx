@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { usePode, useSessaoAtiva } from '@/app/sessao'
 import { ICONE } from '@/components/icones'
 import { AgravoBadge, Badge } from '@/components/ui/Badge'
-import { Button } from '@/components/ui/Button'
+import { botaoClasses, Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
 import { Carregando, EstadoErro, EstadoVazio } from '@/components/ui/Feedback'
 import { Field, RadioCards, Segmented, Select, Textarea } from '@/components/ui/Form'
@@ -100,12 +100,15 @@ function DialogoTentativa({ tarefa, aoFechar }: { tarefa: TarefaResumo | null; a
   )
 }
 
+const TODAS = 'todas'
+
 export default function BuscaAtivaLista() {
   const { usuario } = useSessaoAtiva()
   const podeRegistrar = usePode('busca.registrar')
   const [status, setStatus] = useEstadoNaUrl<'aberta' | 'concluida'>('situacao', 'aberta', ['aberta', 'concluida'])
-  const [microareaId, setMicroareaId] = useEstadoNaUrl('microarea', '')
-  const { data, isLoading, error, refetch } = useBuscaAtiva({ status, microareaId: microareaId || undefined })
+  // Agente comunitário (usuário lotado numa microárea) abre na própria microárea; "todas" mostra a UBS inteira.
+  const [microareaId, setMicroareaId] = useEstadoNaUrl('microarea', usuario.microareaId ?? TODAS)
+  const { data, isLoading, error, refetch } = useBuscaAtiva({ status, microareaId: microareaId === TODAS ? undefined : microareaId })
   const refs = useReferencias()
   const [selecionada, setSelecionada] = useState<TarefaResumo | null>(null)
   const microareas = refs.data?.microareas.filter((m) => m.ubsId === usuario.ubsId) ?? []
@@ -122,18 +125,17 @@ export default function BuscaAtivaLista() {
             { valor: 'concluida', rotulo: 'Resolvidas' },
           ]}
         />
-        {usuario.perfil !== 'acs' && (
-          <Field label="Microárea" className="w-56">
-            <Select value={microareaId} onChange={(e) => setMicroareaId(e.target.value)}>
-              <option value="">Todas</option>
-              {microareas.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.descricao}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        )}
+        <Field label="Microárea" className="w-56">
+          <Select value={microareaId} onChange={(e) => setMicroareaId(e.target.value)}>
+            <option value={TODAS}>Todas</option>
+            {microareas.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.descricao}
+                {m.id === usuario.microareaId ? ' (a sua)' : ''}
+              </option>
+            ))}
+          </Select>
+        </Field>
       </div>
 
       {isLoading && <Carregando />}
@@ -157,7 +159,7 @@ export default function BuscaAtivaLista() {
                     itens={[
                       `${t.pessoa.idade} anos`,
                       t.microarea?.descricao ?? 'Sem microárea',
-                      usuario.perfil !== 'acs' && t.acsNome ? `ACS ${t.acsNome}` : null,
+                      t.acsNome && t.acsNome !== usuario.nome ? `ACS ${t.acsNome}` : null,
                     ]}
                   />
                 </div>
@@ -175,32 +177,41 @@ export default function BuscaAtivaLista() {
                 {t.agravo && <AgravoBadge agravo={t.agravo} />}
                 <span>{t.motivoExibido}</span>
               </p>
-              <address className="flex flex-col gap-1 text-sm not-italic">
-                <span className="flex items-center gap-2">
-                  <MapPin className="size-4 shrink-0 text-muted" aria-hidden />
+              {/* Na rua, no celular: endereço em destaque e o telefone como botão de toque inteiro (44px). */}
+              <address className="flex flex-col not-italic">
+                <span className="flex items-start gap-2 font-bold">
+                  <MapPin className="mt-0.5 size-5 shrink-0 text-muted" aria-hidden />
                   {t.pessoa.endereco.logradouro}, {t.pessoa.endereco.numero}, {t.pessoa.endereco.bairro}
                 </span>
-                <span className="flex items-center gap-2">
-                  <Phone className="size-4 shrink-0 text-muted" aria-hidden />
-                  {t.pessoa.telefone ? (
-                    <a href={`tel:${t.pessoa.telefone}`} className="font-bold text-primary underline-offset-2 hover:underline">
-                      {formatarTelefone(t.pessoa.telefone)}
-                    </a>
-                  ) : (
-                    <span className="text-muted">Sem telefone cadastrado</span>
-                  )}
-                </span>
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${t.pessoa.endereco.logradouro}, ${t.pessoa.endereco.numero}, ${t.pessoa.endereco.bairro}, Porto Alegre`)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="ml-7 inline-flex min-h-11 items-center self-start text-sm font-bold text-primary underline-offset-2 hover:underline"
+                >
+                  Abrir no mapa<span className="sr-only"> (abre em outra aba)</span>
+                </a>
               </address>
               <p className="text-sm text-muted">
                 {t.tarefa.tentativas.length === 0
                   ? 'Nenhuma tentativa registrada.'
                   : `${plural(t.tarefa.tentativas.length, 'tentativa')}. Última em ${formatarData(ultima!.data)}: ${RESULTADO_TENTATIVA_ROTULO[ultima!.resultado].toLowerCase()}.`}
               </p>
-              {podeRegistrar && t.tarefa.status === 'aberta' && (
-                <Button variante="sutil" icone={ICONE.buscaAtiva} onClick={() => setSelecionada(t)} className="mt-auto">
-                  Registrar tentativa
-                </Button>
-              )}
+              <div className="mt-auto flex flex-wrap gap-2">
+                {t.pessoa.telefone ? (
+                  <a href={`tel:${t.pessoa.telefone}`} className={botaoClasses('secundario', 'md', 'flex-1')}>
+                    <Phone className="size-5" aria-hidden />
+                    Ligar {formatarTelefone(t.pessoa.telefone)}
+                  </a>
+                ) : (
+                  <p className="flex min-h-11 items-center text-sm text-muted">Sem telefone cadastrado</p>
+                )}
+                {podeRegistrar && t.tarefa.status === 'aberta' && (
+                  <Button variante="sutil" icone={ICONE.buscaAtiva} onClick={() => setSelecionada(t)} className="flex-1">
+                    Registrar tentativa
+                  </Button>
+                )}
+              </div>
             </li>
           )
         })}

@@ -26,11 +26,11 @@ Caminhos relativos a `src/`. Atualize esta seção ao criar, mover ou renomear a
 **Domínio (regras puras, com teste ao lado: `*.test.ts`)**
 - `domain/types.ts` — todos os tipos (Pessoa, Testagem, Caso, Notificacao, LoteInsumo, Usuario...).
 - `domain/rotulos.ts` — rótulos pt-BR de enums (agravo, sexo, raça/cor, status, motivo...). Texto de opção de select mora aqui.
-- `domain/permissoes.ts` — perfis, matriz de permissões, `pode()`, níveis de acesso.
+- `domain/permissoes.ts` — perfis (`equipe` = ACS + executor, `gestao` = RT + Gestão APS, `admin`), matriz de permissões, `pode()`/`permissoesDe()` (agente comunitário = equipe com microárea: só busca ativa, sem dado clínico, `ehAgenteComunitario`), níveis de acesso.
 - `domain/personas.ts` — `PERSONA` de cada perfil: nome, quem é, motivo de uso, tarefas, o que não vê.
 - `domain/parametros.ts` — prazos e estoque mínimo padrão; `MINUTOS_PARA_BLOQUEIO` (tela bloqueia sem uso).
 - `domain/rules/fluxograma.ts` — interpretação dos testes rápidos (HIV TR1/TR2, sífilis, hepatites) e condutas.
-- `domain/rules/seguimento.ts` — caso: criação, status derivado, pendências/prazos, ações (`aplicarAcao`), desfazer registros, etapas da fita.
+- `domain/rules/seguimento.ts` — caso: criação, status derivado, pendências/prazos e ordem de urgência (`compararUrgencia`), ações (`aplicarAcao`), desfazer registros, etapas da fita.
 - `domain/rules/notificacao.ts` — quando o caso é notificável, destino, prazo e completude da ficha.
 - `domain/rules/estoque.ts` — FEFO, alertas de validade/mínimo, resumo por tipo, fechamento SISLOGLAB (CSV).
 - `domain/rules/alertas.ts` — `montarAlertas`: lista do sino (pendências, notificações, estoque, busca ativa), graves primeiro.
@@ -64,11 +64,11 @@ Caminhos relativos a `src/`. Atualize esta seção ao criar, mover ou renomear a
 
 **Telas (`features/`)**
 - `auth/LoginPage.tsx` — login fictício (`/entrar`): e-mail + senha da API mock e lista de acessos de demonstração.
-- `painel/` — painel por perfil (UBS, ACS, gestor, admin).
+- `painel/` — painel por perfil (UBS para equipe e gestão, agente comunitário = busca ativa, admin).
 - `testagem/` — `NovaTestagemPage` (assistente em 4 passos), `TestagensPage` (lista), `TestagemDetalhePage`.
 - `pessoas/` — lista, detalhe, `PessoaFormulario` (cadastro, zod) usado na página e no diálogo do assistente.
 - `seguimento/` — `SeguimentoPage` (quadro/lista), `CasoDetalhePage` (ações, evolução clínica com curva do VDRL, quem vê o caso, notificação), `componentes.tsx` (lista de pendências, `ProximaAcao` em destaque, usada também na página da pessoa).
 - `busca-ativa/`, `notificacoes/`, `estoque/`, `indicadores/`, `auditoria/`, `config/` — uma página cada.
 - `ajuda/` — Central de ajuda (FAQ, fluxogramas, teclado), `GuiaInterfacePage` (paleta, tipografia, ícones), `PerfisPage`.
 
-**Documentação**: `TODO.md` (plano e registro de alterações), `docs/design-ihc.md` (decisões de IHC), `docs/fluxograma-perfis.md` (fluxogramas por perfil, imagens em `docs/fluxogramas/`; atualizar ao mudar telas ou permissões), `docs/relatorio-melhorias.md` (Trabalho 1.2, Etapa 3: correções dos itens 6 a 10), `README.md`.
+**Documentação**: `TODO.md` (plano e registro de alterações), `PRODUCT.md` (contexto do produto para o Impeccable: usuários, propósito, compromissos fixos), `docs/design-ihc.md` (decisões de IHC), `docs/fluxograma-perfis.md` (fluxogramas por perfil, imagens em `docs/fluxogramas/`; atualizar ao mudar telas ou permissões), `docs/relatorio-melhorias.md` (Trabalho 1.2, Etapa 3: correções dos itens 6 a 10), `README.md`.

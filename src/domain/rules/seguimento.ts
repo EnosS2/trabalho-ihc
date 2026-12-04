@@ -290,7 +290,39 @@ export function pendenciasDoCaso(
       const diasRestantes = diasEntre(hoje, p.prazo)
       return { ...p, casoId: caso.id, diasRestantes, vencida: diasRestantes < 0 }
     })
-    .sort((a, b) => a.prazo.localeCompare(b.prazo))
+    .sort((a, b) => compararUrgencia({ ...a, gestante: caso.gestante }, { ...b, gestante: caso.gestante }))
+}
+
+/** Peso clínico do tipo de pendência: tratar vem antes de confirmar, que vem antes de parceria e notificação. */
+const GRUPO_URGENCIA: Record<TipoPendencia, number> = {
+  inicio_tratamento: 0,
+  dose: 0,
+  coleta: 1,
+  resultado: 1,
+  vdrl: 1,
+  parceria: 2,
+  notificacao: 3,
+}
+
+export interface ItemUrgencia {
+  tipo: TipoPendencia
+  prazo: ISODate
+  vencida: boolean
+  gestante?: boolean
+}
+
+/**
+ * Ordem do que fazer primeiro (painel, caso, seguimento): vencidas antes das que ainda estão no prazo; tratamento
+ * antes de diagnóstico, parceria e notificação; gestante antes; e, por último, o prazo mais antigo antes. Só a data
+ * deixava a gestante sem penicilina atrás de um caso de 4 meses.
+ */
+export function compararUrgencia(a: ItemUrgencia, b: ItemUrgencia): number {
+  return (
+    Number(b.vencida) - Number(a.vencida) ||
+    GRUPO_URGENCIA[a.tipo] - GRUPO_URGENCIA[b.tipo] ||
+    Number(!a.gestante) - Number(!b.gestante) ||
+    a.prazo.localeCompare(b.prazo)
+  )
 }
 
 /** Pendências vencidas além da tolerância que exigem a presença da pessoa → busca ativa. */

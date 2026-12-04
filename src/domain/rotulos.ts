@@ -17,18 +17,14 @@ import type {
 } from './types'
 
 export const PERFIL_ROTULO: Record<Perfil, string> = {
-  acs: 'Agente comunitário de saúde',
-  executor: 'Executor(a) de teste rápido',
-  responsavel_tecnico: 'Responsável técnico(a)',
-  gestor: 'Gestão APS / Vigilância',
+  equipe: 'Equipe de saúde',
+  gestao: 'Gestão e vigilância',
   admin: 'Administração do sistema',
 }
 
 export const PERFIL_CURTO: Record<Perfil, string> = {
-  acs: 'ACS',
-  executor: 'Executor',
-  responsavel_tecnico: 'RT',
-  gestor: 'Gestor',
+  equipe: 'Equipe',
+  gestao: 'Gestão',
   admin: 'Admin',
 }
 
