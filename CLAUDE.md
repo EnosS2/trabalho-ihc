@@ -30,7 +30,7 @@ Caminhos relativos a `src/`. Atualize esta seção ao criar, mover ou renomear a
 - `domain/personas.ts` — `PERSONA` de cada perfil: nome, quem é, motivo de uso, tarefas, o que não vê.
 - `domain/parametros.ts` — prazos e estoque mínimo padrão; `MINUTOS_PARA_BLOQUEIO` (tela bloqueia sem uso).
 - `domain/rules/fluxograma.ts` — interpretação dos testes rápidos (HIV TR1/TR2, sífilis, hepatites) e condutas.
-- `domain/rules/seguimento.ts` — caso: criação, status derivado, pendências/prazos e ordem de urgência (`compararUrgencia`; parceria de gestante sobe), ações (`aplicarAcao`), esquema interrompido (> 14 dias entre doses: `esquemaInterrompido`, ação `reiniciar_esquema`, doses antigas em `tratamento.interrompidos`), desfazer registros, etapas da fita, ordem da busca ativa (`compararBuscaAtiva`: gestante primeiro).
+- `domain/rules/seguimento.ts` — caso: criação, status derivado, pendências/prazos e ordem de urgência (`compararUrgencia`; parceria de gestante sobe), ações (`aplicarAcao`), intervalo mínimo de 7 dias entre doses (`INTERVALO_MINIMO_DOSES_DIAS`), esquema interrompido (> 14 dias entre doses: `esquemaInterrompido`, ação `reiniciar_esquema`, doses antigas em `tratamento.interrompidos`), desfazer registros, etapas da fita, ordem da busca ativa (`compararBuscaAtiva`: gestante primeiro).
 - `domain/rules/notificacao.ts` — quando o caso é notificável, destino, prazo e completude da ficha.
 - `domain/rules/estoque.ts` — FEFO, alertas de validade/mínimo, resumo por tipo, fechamento SISLOGLAB (CSV).
 - `domain/rules/alertas.ts` — `montarAlertas`: lista do sino (pendências, notificações, estoque, busca ativa), graves primeiro; `separarVistos`/`assinaturaAlerta` ("Limpar" do sino).

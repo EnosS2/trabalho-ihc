@@ -7,7 +7,8 @@ import { agoraISO, diasEntre, hojeISO, idade, mesDe, somarDias } from '@/lib/dat
 import { plural } from '@/lib/texto'
 import { NIVEL_ACESSO, ehAgenteComunitario, pode, type Permissao } from '@/domain/permissoes'
 import { alertasEstoque, fechamentoMensal, fechamentoParaCsv, resumoPorTipo, selecionarLoteFEFO } from '@/domain/rules/estoque'
-import { calcularIndicadores, type Indicadores } from '@/domain/rules/indicadores'
+import { calcularIndicadores, gestantesEmPreNatal, type Indicadores } from '@/domain/rules/indicadores'
+import { SEMANA_FIM_PRIMEIRO_TRIMESTRE, type JanelaPreNatal } from '@/domain/rules/prenatal'
 import { calcularCompletude } from '@/domain/rules/notificacao'
 import { avaliarRespostaSorologica, compararBuscaAtiva, compararUrgencia, derivarStatus, descreverRegistro, pendenciasDoCaso, type AcaoCaso, type Pendencia } from '@/domain/rules/seguimento'
 import { nomeDeExibicao, nomesPesquisaveis } from '@/domain/rules/pessoa'
@@ -813,10 +814,23 @@ export function marcarNotificacaoEnviada(id: string, dados: { protocolo: string 
 
 // ---------- indicadores ----------
 
+export interface GestanteATestar {
+  pessoa: Pessoa
+  /** Idade gestacional hoje, em semanas. */
+  semanas: number
+  janela: JanelaPreNatal
+  faltam: Agravo[]
+}
+
 export interface IndicadoresResposta {
   geral: Indicadores
   porUbs: { ubs: Ubs; territorio: Territorio; indicadores: Indicadores }[]
   porTerritorio: { territorio: Territorio; indicadores: Indicadores }[]
+  /**
+   * Lista nominal das gestantes da UBS de quem consulta numa janela de teste sem o teste feito (C3).
+   * Só a própria UBS: a visão da rede continua agregada, sem identificação.
+   */
+  gestantesATestar?: { ubs: Ubs; lista: GestanteATestar[] }
 }
 
 export function obterIndicadores(filtro: { inicio: ISODate; fim: ISODate; territorioId?: string; ubsId?: string }): Promise<IndicadoresResposta> {
@@ -839,7 +853,26 @@ export function obterIndicadores(filtro: { inicio: ISODate; fim: ISODate; territ
         fim: filtro.fim,
         hoje,
         prazoColetaDias: b.parametros.prazoColetaConfirmatorioDias,
+        ubsIds: ids,
       })
+    const propria = ubsVisiveis.find((x) => x.id === u.ubsId)
+    // Quem fecha a janela antes vem primeiro: no 1º trimestre, quem está mais perto da 13ª semana.
+    const semanasAteFechar = (g: GestanteATestar) => (g.janela === 'primeiro' ? SEMANA_FIM_PRIMEIRO_TRIMESTRE : 40) - g.semanas
+    const gestantesATestar =
+      propria && pode(u, 'pessoa.ver')
+        ? {
+            ubs: propria,
+            lista: gestantesEmPreNatal(b.pessoas, b.testagens.filter((t) => t.ubsId === propria.id), new Set([propria.id]), hoje)
+              .filter((g) => g.janelaPendente)
+              .map((g) => ({
+                pessoa: pessoas.get(g.pessoaId)!,
+                semanas: g.semanas,
+                janela: g.janelaPendente!,
+                faltam: g.janelaPendente === 'primeiro' ? g.primeiroTrimestre.faltam : g.terceiroTrimestre.faltam,
+              }))
+              .sort((x, y) => semanasAteFechar(x) - semanasAteFechar(y)),
+          }
+        : undefined
     const territoriosVisiveis = b.territorios.filter((t) => ubsVisiveis.some((x) => x.territorioId === t.id))
     return {
       geral: calc(new Set(ubsVisiveis.map((x) => x.id))),
@@ -852,6 +885,7 @@ export function obterIndicadores(filtro: { inicio: ISODate; fim: ISODate; territ
         territorio: t,
         indicadores: calc(new Set(ubsVisiveis.filter((x) => x.territorioId === t.id).map((x) => x.id))),
       })),
+      gestantesATestar,
     }
   })
 }

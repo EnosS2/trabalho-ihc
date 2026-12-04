@@ -72,6 +72,14 @@ describe('ciclo do caso de sífilis adquirida', () => {
     expect(() => aplicarAcao(t, { tipo: 'aplicar_dose', numero: 3, data: '2026-01-17' }, P)).toThrow(/ordem/)
   })
 
+  it('não aceita a dose seguinte antes de 7 dias da anterior (nem no mesmo dia)', () => {
+    const c = aplicarAcao(casoSifilis(false), { tipo: 'iniciar_tratamento', data: '2026-01-10' }, P)
+    expect(() => aplicarAcao(c, { tipo: 'aplicar_dose', numero: 2, data: '2026-01-10' }, P)).toThrow(/a partir de 17\/01\/2026/)
+    expect(() => aplicarAcao(c, { tipo: 'aplicar_dose', numero: 2, data: '2026-01-16' }, P)).toThrow(/7 dias depois da 1ª/)
+    expect(() => aplicarAcao(c, { tipo: 'aplicar_dose', numero: 2, data: '2026-01-05' }, P)).toThrow(/7 dias/)
+    expect(aplicarAcao(c, { tipo: 'aplicar_dose', numero: 2, data: '2026-01-17' }, P).tratamento!.doses[1].aplicadaEm).toBe('2026-01-17')
+  })
+
   it('exige reinício do esquema se intervalo entre doses > 14 dias', () => {
     const c = aplicarAcao(casoSifilis(false), { tipo: 'iniciar_tratamento', data: '2026-01-10' }, P)
     expect(() => aplicarAcao(c, { tipo: 'aplicar_dose', numero: 2, data: '2026-01-30' }, P)).toThrow(/Reiniciar esquema/)

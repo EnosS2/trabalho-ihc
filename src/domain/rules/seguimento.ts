@@ -32,6 +32,9 @@ export function tratamentoPadrao(agravo: Agravo): Omit<Tratamento, 'doses'> {
 /** PCDT IST: mais de 14 dias entre doses de benzilpenicilina benzatina exige reiniciar o esquema. */
 export const INTERVALO_MAXIMO_DOSES_DIAS = 14
 
+/** Esquema semanal: a dose seguinte só pode ser aplicada 7 dias depois da anterior (nunca no mesmo dia). */
+export const INTERVALO_MINIMO_DOSES_DIAS = 7
+
 /** Data da última dose aplicada do esquema atual (ou undefined). */
 export function ultimaDoseAplicada(caso: Caso) {
   return caso.tratamento?.doses.filter((d) => d.aplicadaEm).at(-1)
@@ -601,8 +604,11 @@ export function aplicarAcao(caso: Caso, acao: AcaoCaso, params: Parametros): Cas
           `${diasEntre(anterior.aplicadaEm, acao.data)} dias desde a ${anterior.numero}ª dose (máximo ${INTERVALO_MAXIMO_DOSES_DIAS}): use "Reiniciar esquema".`,
         )
       }
-      if (anterior?.aplicadaEm && acao.data < anterior.aplicadaEm) {
-        throw new AcaoInvalidaError(`A data não pode ser anterior à ${anterior.numero}ª dose (${anterior.aplicadaEm.split('-').reverse().join('/')}).`)
+      if (anterior?.aplicadaEm && diasEntre(anterior.aplicadaEm, acao.data) < INTERVALO_MINIMO_DOSES_DIAS) {
+        const aPartirDe = somarDias(anterior.aplicadaEm, INTERVALO_MINIMO_DOSES_DIAS).split('-').reverse().join('/')
+        throw new AcaoInvalidaError(
+          `A ${acao.numero}ª dose só pode ser aplicada ${INTERVALO_MINIMO_DOSES_DIAS} dias depois da ${anterior.numero}ª, a partir de ${aPartirDe}.`,
+        )
       }
       dose.aplicadaEm = acao.data
       if (acao.numero === 1) novo.tratamento!.iniciadoEm = acao.data

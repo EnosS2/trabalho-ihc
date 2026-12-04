@@ -25,6 +25,7 @@ import {
   esquemaInterrompido,
   etapasDoCaso,
   INTERVALO_MAXIMO_DOSES_DIAS,
+  INTERVALO_MINIMO_DOSES_DIAS,
   motivoParaNaoDesfazer,
   registroDaAcao,
   tratamentoPadrao,
@@ -45,7 +46,7 @@ import {
   SEXO_ROTULO,
 } from '@/domain/rotulos'
 import type { TipoDesfecho } from '@/domain/types'
-import { agoraISO, diasEntre, formatarData, formatarDataHora, hojeISO, tempoRelativo } from '@/lib/datas'
+import { agoraISO, diasEntre, formatarData, formatarDataHora, hojeISO, somarDias, tempoRelativo } from '@/lib/datas'
 import { plural } from '@/lib/texto'
 
 type TipoDialogo = 'coleta' | 'resultado' | 'tratamento' | 'dose' | 'reinicio' | 'seguimento' | 'parceria' | 'encerrar' | 'anotar' | null
@@ -93,6 +94,10 @@ function DialogoAcao({ tipo, detalhe, aoFechar }: { tipo: TipoDialogo; detalhe: 
   const intervaloDoses = useParametros().data?.intervaloDoseSifilisDias
   /** Dias entre a última dose aplicada e a data escolhida, para avisar antes de enviar (PCDT IST: máximo 14). */
   const intervalo = ultimaDose?.aplicadaEm && data ? diasEntre(ultimaDose.aplicadaEm, data) : 0
+  /** Esquema semanal: primeira data em que a próxima dose pode ser registrada. */
+  const proximaDoseAPartirDe = ultimaDose?.aplicadaEm ? somarDias(ultimaDose.aplicadaEm, INTERVALO_MINIMO_DOSES_DIAS) : undefined
+  /** Ainda não deu o intervalo mínimo até hoje: não há data válida para registrar a dose. */
+  const doseAntesDoTempo = tipo === 'dose' && proximaDoseAPartirDe !== undefined && proximaDoseAPartirDe > hoje
   const alterado = data !== hoje || Boolean(resultado || titulo || texto.trim() || desfecho) || esquema !== esquemaInicial
   const erroDe = (campo: CampoErro) => (erro?.campo === campo ? erro.mensagem : undefined)
   const limparErro = () => setErro(undefined)
@@ -129,7 +134,12 @@ function DialogoAcao({ tipo, detalhe, aoFechar }: { tipo: TipoDialogo; detalhe: 
       rotulo: 'Registrar aplicação',
       sucesso: `${proximaDose?.numero}ª dose registrada.`,
       montar: () =>
-        intervalo > INTERVALO_MAXIMO_DOSES_DIAS
+        ultimaDose && intervalo < INTERVALO_MINIMO_DOSES_DIAS
+          ? {
+              campo: 'data',
+              mensagem: `A ${proximaDose?.numero}ª dose só pode ser aplicada ${INTERVALO_MINIMO_DOSES_DIAS} dias depois da ${ultimaDose.numero}ª, a partir de ${formatarData(proximaDoseAPartirDe)}.`,
+            }
+          : intervalo > INTERVALO_MAXIMO_DOSES_DIAS
           ? {
               campo: 'data',
               mensagem: `${intervalo} dias desde a ${ultimaDose!.numero}ª dose (máximo ${INTERVALO_MAXIMO_DOSES_DIAS}). Nessa data, o esquema precisa ser reiniciado.`,
@@ -223,7 +233,7 @@ function DialogoAcao({ tipo, detalhe, aoFechar }: { tipo: TipoDialogo; detalhe: 
       <InputData
         value={data}
         max={hoje}
-        min={(tipo === 'dose' || tipo === 'reinicio') && ultimaDose?.aplicadaEm ? ultimaDose.aplicadaEm : caso.abertoEm}
+        min={tipo === 'dose' && proximaDoseAPartirDe ? proximaDoseAPartirDe : tipo === 'reinicio' && ultimaDose?.aplicadaEm ? ultimaDose.aplicadaEm : caso.abertoEm}
         onChange={(v) => {
           setData(v)
           if (erro?.campo === 'data') limparErro()
@@ -291,7 +301,12 @@ function DialogoAcao({ tipo, detalhe, aoFechar }: { tipo: TipoDialogo; detalhe: 
       </>
     )
   if (tipo === 'dose')
-    conteudo = (
+    conteudo = doseAntesDoTempo ? (
+      <Aviso tom="info">
+        A {ultimaDose?.numero}ª dose foi em {formatarData(ultimaDose?.aplicadaEm)}. A {proximaDose?.numero}ª só pode ser aplicada{' '}
+        {INTERVALO_MINIMO_DOSES_DIAS} dias depois, a partir de {formatarData(proximaDoseAPartirDe)}.
+      </Aviso>
+    ) : (
       <>
         <p className="text-sm text-muted">Prevista para {formatarData(proximaDose?.previstaEm)}.</p>
         {campoData}
@@ -396,11 +411,13 @@ function DialogoAcao({ tipo, detalhe, aoFechar }: { tipo: TipoDialogo; detalhe: 
       rodape={
         <>
           <Button variante="secundario" onClick={aoFechar}>
-            Cancelar
+            {doseAntesDoTempo ? 'Fechar' : 'Cancelar'}
           </Button>
-          <Button variante={tipo === 'encerrar' ? 'perigo' : 'primario'} onClick={salvar} carregando={executar.isPending}>
-            {cfg.rotulo}
-          </Button>
+          {!doseAntesDoTempo && (
+            <Button variante={tipo === 'encerrar' ? 'perigo' : 'primario'} onClick={salvar} carregando={executar.isPending}>
+              {cfg.rotulo}
+            </Button>
+          )}
         </>
       }
     >
