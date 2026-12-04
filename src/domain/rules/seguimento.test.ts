@@ -4,10 +4,12 @@ import { interpretarAgravo } from './fluxograma'
 import {
   aplicarAcao,
   compararUrgencia,
+  compararBuscaAtiva,
   avaliarRespostaSorologica,
   curvaSorologica,
   criarCaso,
   derivarStatus,
+  esquemaInterrompido,
   etapasDoCaso,
   motivoParaNaoDesfazer,
   pendenciasDoCaso,
@@ -72,7 +74,45 @@ describe('ciclo do caso de sífilis adquirida', () => {
 
   it('exige reinício do esquema se intervalo entre doses > 14 dias', () => {
     const c = aplicarAcao(casoSifilis(false), { tipo: 'iniciar_tratamento', data: '2026-01-10' }, P)
-    expect(() => aplicarAcao(c, { tipo: 'aplicar_dose', numero: 2, data: '2026-01-30' }, P)).toThrow(/reiniciado/)
+    expect(() => aplicarAcao(c, { tipo: 'aplicar_dose', numero: 2, data: '2026-01-30' }, P)).toThrow(/Reiniciar esquema/)
+  })
+
+  it('com mais de 14 dias, a pendência vira "Reiniciar o esquema" no lugar da dose', () => {
+    const c = aplicarAcao(casoSifilis(false), { tipo: 'iniciar_tratamento', data: '2026-01-10' }, P)
+    expect(esquemaInterrompido(c, '2026-01-24')).toBeNull()
+    expect(esquemaInterrompido(c, '2026-01-26')).toEqual({ ultimaDose: 1, dias: 16 })
+    const pend = pendenciasDoCaso(c, P, '2026-01-26')
+    expect(pend.some((p) => p.tipo === 'dose')).toBe(false)
+    expect(pend.find((p) => p.tipo === 'reinicio')?.descricao).toMatch(/16 dias desde a 1ª dose/)
+    // mesma chave da dose: a busca ativa já aberta para a dose continua
+    expect(pend.find((p) => p.tipo === 'reinicio')?.chave).toBe('dose-2')
+  })
+
+  it('reiniciar o esquema guarda as doses antigas e programa 3 novas a partir da nova 1ª dose', () => {
+    const c = aplicarAcao(casoSifilis(false), { tipo: 'iniciar_tratamento', data: '2026-01-10' }, P)
+    expect(() => aplicarAcao(c, { tipo: 'reiniciar_esquema', data: '2026-01-20' }, P)).toThrow(/dentro de 14 dias/)
+    const r = aplicarAcao(c, { tipo: 'reiniciar_esquema', data: '2026-01-26' }, P)
+    expect(r.tratamento!.interrompidos).toHaveLength(1)
+    expect(r.tratamento!.interrompidos![0].doses[0].aplicadaEm).toBe('2026-01-10')
+    expect(r.tratamento!.doses.map((d) => [d.previstaEm, d.aplicadaEm])).toEqual([
+      ['2026-01-26', '2026-01-26'],
+      ['2026-02-02', undefined],
+      ['2026-02-09', undefined],
+    ])
+    expect(pendenciasDoCaso(r, P, '2026-01-27').find((p) => p.tipo === 'dose')?.descricao).toMatch(/2ª dose/)
+    expect(registroDaAcao(c, { tipo: 'reiniciar_esquema', data: '2026-01-26' })).toEqual({ tipo: 'reinicio' })
+  })
+
+  it('desfazer o reinício devolve o esquema anterior; a 1ª dose nova não se desfaz sozinha', () => {
+    const c = aplicarAcao(casoSifilis(false), { tipo: 'iniciar_tratamento', data: '2026-01-10' }, P)
+    let r = aplicarAcao(c, { tipo: 'reiniciar_esquema', data: '2026-01-26' }, P)
+    expect(motivoParaNaoDesfazer(r, { tipo: 'dose', numero: 1 })).toMatch(/reinício/)
+    r = aplicarAcao(r, { tipo: 'aplicar_dose', numero: 2, data: '2026-02-02' }, P)
+    expect(motivoParaNaoDesfazer(r, { tipo: 'reinicio' })).toMatch(/doses do novo esquema/)
+    r = aplicarAcao(r, { tipo: 'desfazer', registro: { tipo: 'dose', numero: 2 } }, P)
+    const volta = aplicarAcao(r, { tipo: 'desfazer', registro: { tipo: 'reinicio' } }, P)
+    expect(volta.tratamento!.doses).toEqual(c.tratamento!.doses)
+    expect(volta.tratamento!.interrompidos).toBeUndefined()
   })
 })
 
@@ -259,6 +299,18 @@ describe('curvaSorologica', () => {
   })
 })
 
+describe('ordem da busca ativa', () => {
+  it('gestante primeiro, depois quem está há mais tempo sem voltar', () => {
+    const lista = [
+      { id: 'a', prioridade: false, diasEmAberto: 30 },
+      { id: 'b', prioridade: true, diasEmAberto: 5 },
+      { id: 'c', prioridade: false, diasEmAberto: 40 },
+      { id: 'd', prioridade: true, diasEmAberto: 9 },
+    ].sort(compararBuscaAtiva)
+    expect(lista.map((x) => x.id)).toEqual(['d', 'b', 'c', 'a'])
+  })
+})
+
 describe('ordem de urgência das pendências', () => {
   const item = (tipo: Parameters<typeof compararUrgencia>[0]['tipo'], prazo: string, extra: Partial<Parameters<typeof compararUrgencia>[0]> = {}) => ({
     tipo,
@@ -279,6 +331,15 @@ describe('ordem de urgência das pendências', () => {
   it('no mesmo tipo, gestante primeiro e depois o prazo mais antigo', () => {
     const lista = [item('dose', '2026-11-01'), item('dose', '2026-11-05', { gestante: true }), item('dose', '2026-10-01')].sort(compararUrgencia)
     expect(lista.map((p) => p.prazo)).toEqual(['2026-11-05', '2026-10-01', '2026-11-01'])
+  })
+
+  it('parceria de gestante sobe ao nível do diagnóstico e passa à frente da coleta de quem não é gestante', () => {
+    const lista = [
+      item('coleta', '2026-06-30', { gestante: false }),
+      item('parceria', '2026-09-16', { gestante: true }),
+      item('parceria', '2026-05-01', { gestante: false }),
+    ].sort(compararUrgencia)
+    expect(lista.map((p) => [p.tipo, p.gestante])).toEqual([['parceria', true], ['coleta', false], ['parceria', false]])
   })
 
   it('vencida antes de no prazo, mesmo de tipo menos urgente', () => {

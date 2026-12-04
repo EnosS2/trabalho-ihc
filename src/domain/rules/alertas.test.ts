@@ -37,6 +37,18 @@ describe('alertas do sino', () => {
     expect(alertas[1].destino).toEqual({ tela: 'pendencias', janela: 'hoje' })
   })
 
+  it('diz quantas das pendências vencidas são de gestante', () => {
+    const [a] = montarAlertas({
+      pendencias: [
+        { vencida: true, diasRestantes: -3, gestante: true },
+        { vencida: true, diasRestantes: -1 },
+        { vencida: false, diasRestantes: 2, gestante: true },
+      ],
+    })
+    expect(a.detalhe).toBe('1 de gestante')
+    expect(montarAlertas({ pendencias: [{ vencida: true, diasRestantes: -1 }] })[0].detalhe).toBeUndefined()
+  })
+
   it('notificação só é grave se alguma está fora do prazo', () => {
     expect(montarAlertas({ notificacoes: { pendentes: 2, atrasadas: 0 } })[0]).toMatchObject({ grave: false, detalhe: 'todas dentro do prazo' })
     expect(montarAlertas({ notificacoes: { pendentes: 2, atrasadas: 1 } })[0]).toMatchObject({ grave: true, detalhe: '1 fora do prazo' })

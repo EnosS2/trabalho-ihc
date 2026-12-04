@@ -29,6 +29,27 @@ export function tratamentoPadrao(agravo: Agravo): Omit<Tratamento, 'doses'> {
   }
 }
 
+/** PCDT IST: mais de 14 dias entre doses de benzilpenicilina benzatina exige reiniciar o esquema. */
+export const INTERVALO_MAXIMO_DOSES_DIAS = 14
+
+/** Data da última dose aplicada do esquema atual (ou undefined). */
+export function ultimaDoseAplicada(caso: Caso) {
+  return caso.tratamento?.doses.filter((d) => d.aplicadaEm).at(-1)
+}
+
+/**
+ * Esquema interrompido em `data`: a dose seguinte ainda não foi aplicada e já passaram mais de 14 dias
+ * desde a anterior. Daí em diante a dose não vale mais: o esquema recomeça com uma nova 1ª dose.
+ */
+export function esquemaInterrompido(caso: Caso, data: ISODate): { ultimaDose: number; dias: number } | null {
+  const t = caso.tratamento
+  if (!t?.iniciadoEm || caso.desfecho || !t.doses.some((d) => !d.aplicadaEm)) return null
+  const ultima = ultimaDoseAplicada(caso)
+  if (!ultima?.aplicadaEm) return null
+  const dias = diasEntre(ultima.aplicadaEm, data)
+  return dias > INTERVALO_MAXIMO_DOSES_DIAS ? { ultimaDose: ultima.numero, dias } : null
+}
+
 export function programarDosesSifilis(inicio: ISODate, intervalo: number, aplicarPrimeira: boolean) {
   return [1, 2, 3].map((numero) => ({
     numero,
@@ -162,6 +183,7 @@ export type TipoPendencia =
   | 'resultado'
   | 'inicio_tratamento'
   | 'dose'
+  | 'reinicio'
   | 'vdrl'
   | 'parceria'
   | 'notificacao'
@@ -237,7 +259,17 @@ export function pendenciasDoCaso(
   }
   if (t?.iniciadoEm) {
     const proxima = t.doses.find((d) => !d.aplicadaEm)
-    if (proxima) {
+    const interrompido = esquemaInterrompido(caso, hoje)
+    if (proxima && interrompido) {
+      lista.push({
+        // Mesma chave da dose: a tarefa de busca ativa já aberta continua (com as tentativas) em vez de fechar e reabrir.
+        chave: `dose-${proxima.numero}`,
+        tipo: 'reinicio',
+        descricao: `Reiniciar o esquema: ${interrompido.dias} dias desde a ${interrompido.ultimaDose}ª dose (máximo ${INTERVALO_MAXIMO_DOSES_DIAS})`,
+        prazo: proxima.previstaEm,
+        requerPresenca: true,
+      })
+    } else if (proxima) {
       lista.push({
         chave: `dose-${proxima.numero}`,
         tipo: 'dose',
@@ -297,6 +329,7 @@ export function pendenciasDoCaso(
 const GRUPO_URGENCIA: Record<TipoPendencia, number> = {
   inicio_tratamento: 0,
   dose: 0,
+  reinicio: 0,
   coleta: 1,
   resultado: 1,
   vdrl: 1,
@@ -311,6 +344,11 @@ export interface ItemUrgencia {
   gestante?: boolean
 }
 
+/** Parceria de gestante sem tratamento sobe ao peso do diagnóstico: reinfecção da gestante leva à sífilis congênita. */
+function grupoUrgencia(p: ItemUrgencia): number {
+  return GRUPO_URGENCIA[p.tipo] - (p.tipo === 'parceria' && p.gestante ? 1 : 0)
+}
+
 /**
  * Ordem do que fazer primeiro (painel, caso, seguimento): vencidas antes das que ainda estão no prazo; tratamento
  * antes de diagnóstico, parceria e notificação; gestante antes; e, por último, o prazo mais antigo antes. Só a data
@@ -319,7 +357,7 @@ export interface ItemUrgencia {
 export function compararUrgencia(a: ItemUrgencia, b: ItemUrgencia): number {
   return (
     Number(b.vencida) - Number(a.vencida) ||
-    GRUPO_URGENCIA[a.tipo] - GRUPO_URGENCIA[b.tipo] ||
+    grupoUrgencia(a) - grupoUrgencia(b) ||
     Number(!a.gestante) - Number(!b.gestante) ||
     a.prazo.localeCompare(b.prazo)
   )
@@ -330,6 +368,17 @@ export function pendenciasParaBuscaAtiva(pendencias: Pendencia[], params: Parame
   return pendencias.filter((p) => p.requerPresenca && p.diasRestantes < -params.toleranciaBuscaAtivaDias)
 }
 
+/**
+ * Ordem da busca ativa: prioridade (gestante, pelo risco de transmissão vertical) primeiro e, depois, quem está há
+ * mais tempo sem voltar. Só os dias em aberto deixavam a gestante com dose atrasada atrás de outros casos.
+ */
+export function compararBuscaAtiva(
+  a: { prioridade: boolean; diasEmAberto: number },
+  b: { prioridade: boolean; diasEmAberto: number },
+): number {
+  return Number(b.prioridade) - Number(a.prioridade) || b.diasEmAberto - a.diasEmAberto
+}
+
 // ---------- Ações sobre o caso (reducer puro) ----------
 
 export type AcaoCaso =
@@ -337,6 +386,8 @@ export type AcaoCaso =
   | { tipo: 'registrar_resultado'; data: ISODate; resultado: ResultadoConfirmatorio; titulo?: string }
   | { tipo: 'iniciar_tratamento'; data: ISODate; esquema?: string; local?: Tratamento['local'] }
   | { tipo: 'aplicar_dose'; numero: number; data: ISODate }
+  /** Esquema interrompido: recomeça com uma nova 1ª dose aplicada em `data`. */
+  | { tipo: 'reiniciar_esquema'; data: ISODate }
   | { tipo: 'registrar_seguimento'; id: string; data: ISODate; exame: string; resultado: string }
   | { tipo: 'adicionar_parceria'; id: string; nome: string }
   | { tipo: 'atualizar_parceria'; id: string; testada: boolean; tratada: boolean }
@@ -354,6 +405,7 @@ export type RegistroDesfazivel =
   /** Início de tratamento sem doses (HIV e hepatites). Na sífilis, o início é a 1ª dose. */
   | { tipo: 'tratamento' }
   | { tipo: 'dose'; numero: number }
+  | { tipo: 'reinicio' }
   | { tipo: 'seguimento'; id: string }
   | { tipo: 'desfecho' }
 
@@ -367,6 +419,8 @@ export function descreverRegistro(r: RegistroDesfazivel): string {
       return 'o início do tratamento'
     case 'dose':
       return `a ${r.numero}ª dose`
+    case 'reinicio':
+      return 'o reinício do esquema'
     case 'seguimento':
       return 'o exame de seguimento'
     case 'desfecho':
@@ -405,8 +459,13 @@ export function motivoParaNaoDesfazer(caso: Caso, r: RegistroDesfazivel): string
       const dose = t?.doses.find((d) => d.numero === r.numero)
       if (!dose?.aplicadaEm) return 'Esta dose não foi aplicada.'
       if (t!.doses.some((d) => d.numero > r.numero && d.aplicadaEm)) return 'Desfaça antes a dose seguinte.'
+      if (r.numero === 1 && t!.interrompidos?.length) return 'A 1ª dose do novo esquema sai junto com o reinício: desfaça o reinício.'
       return null
     }
+    case 'reinicio':
+      if (!t?.interrompidos?.length) return 'Não há reinício de esquema para desfazer.'
+      if (t.doses.some((d) => d.numero > 1 && d.aplicadaEm)) return 'Desfaça antes as doses do novo esquema.'
+      return null
     case 'seguimento':
       if (!caso.seguimento.some((s) => s.id === r.id && !s.id.endsWith('-base'))) return 'Exame não encontrado.'
       return null
@@ -452,6 +511,12 @@ function desfazerRegistro(caso: Caso, r: RegistroDesfazivel, params: Parametros)
       }
       break
     }
+    case 'reinicio': {
+      const t = novo.tratamento!
+      t.doses = t.interrompidos!.pop()!.doses
+      if (t.interrompidos!.length === 0) t.interrompidos = undefined
+      break
+    }
     case 'seguimento':
       novo.seguimento = novo.seguimento.filter((s) => s.id !== r.id)
       break
@@ -470,6 +535,8 @@ export function registroDaAcao(caso: Caso, acao: AcaoCaso): RegistroDesfazivel |
       return caso.agravo === 'sifilis' ? { tipo: 'dose', numero: 1 } : { tipo: 'tratamento' }
     case 'aplicar_dose':
       return { tipo: 'dose', numero: acao.numero }
+    case 'reiniciar_esquema':
+      return { tipo: 'reinicio' }
     case 'registrar_seguimento':
       return { tipo: 'seguimento', id: acao.id }
     case 'encerrar':
@@ -528,20 +595,37 @@ export function aplicarAcao(caso: Caso, acao: AcaoCaso, params: Parametros): Cas
       if (!dose) throw new AcaoInvalidaError('Dose não programada.')
       const anterior = novo.tratamento!.doses.find((d) => d.numero === acao.numero - 1)
       if (anterior && !anterior.aplicadaEm) throw new AcaoInvalidaError('Aplique as doses na ordem.')
-      dose.aplicadaEm = acao.data
-      if (acao.numero === 1) novo.tratamento!.iniciadoEm = acao.data
       // Intervalo > 14 dias entre doses exige reiniciar o esquema (PCDT IST).
-      if (anterior?.aplicadaEm && diasEntre(anterior.aplicadaEm, acao.data) > 14) {
+      if (anterior?.aplicadaEm && diasEntre(anterior.aplicadaEm, acao.data) > INTERVALO_MAXIMO_DOSES_DIAS) {
         throw new AcaoInvalidaError(
-          'Intervalo maior que 14 dias entre doses: o esquema deve ser reiniciado (PCDT IST).',
+          `${diasEntre(anterior.aplicadaEm, acao.data)} dias desde a ${anterior.numero}ª dose (máximo ${INTERVALO_MAXIMO_DOSES_DIAS}): use "Reiniciar esquema".`,
         )
       }
+      if (anterior?.aplicadaEm && acao.data < anterior.aplicadaEm) {
+        throw new AcaoInvalidaError(`A data não pode ser anterior à ${anterior.numero}ª dose (${anterior.aplicadaEm.split('-').reverse().join('/')}).`)
+      }
+      dose.aplicadaEm = acao.data
+      if (acao.numero === 1) novo.tratamento!.iniciadoEm = acao.data
       // Reprograma as próximas doses a partir da data real de aplicação.
       for (const d of novo.tratamento!.doses) {
         if (d.numero > acao.numero && !d.aplicadaEm) {
           d.previstaEm = somarDias(acao.data, (d.numero - acao.numero) * params.intervaloDoseSifilisDias)
         }
       }
+      break
+    }
+
+    case 'reiniciar_esquema': {
+      const t = novo.tratamento
+      const ultima = ultimaDoseAplicada(caso)
+      if (!t?.iniciadoEm || !ultima?.aplicadaEm) throw new AcaoInvalidaError('Não há esquema de doses para reiniciar.')
+      if (!esquemaInterrompido(caso, acao.data)) {
+        throw new AcaoInvalidaError(
+          `O intervalo ainda está dentro de ${INTERVALO_MAXIMO_DOSES_DIAS} dias da ${ultima.numero}ª dose: aplique a dose seguinte.`,
+        )
+      }
+      t.interrompidos = [...(t.interrompidos ?? []), { reiniciadoEm: acao.data, doses: t.doses }]
+      t.doses = programarDosesSifilis(acao.data, params.intervaloDoseSifilisDias, true)
       break
     }
 

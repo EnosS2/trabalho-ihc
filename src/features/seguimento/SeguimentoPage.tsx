@@ -18,6 +18,7 @@ import { plural } from '@/lib/texto'
 import { useBooleanoNaUrl, useEstadoNaUrl } from '@/lib/estadoNaUrl'
 import { nomeDeExibicao } from '@/domain/rules/pessoa'
 import { ProximaAcao } from './componentes'
+import { LIMITE } from '@/domain/rules/campos'
 
 function CartaoCaso({ r }: { r: CasoResumo }) {
   return (
@@ -60,7 +61,7 @@ export default function SeguimentoPage() {
           <Field label="Buscar pessoa">
             <div className="relative">
               <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted" aria-hidden />
-              <Input type="search" value={termo} onChange={(e) => setTermo(e.target.value)} className="pl-10" />
+              <Input type="search" maxLength={LIMITE.busca} value={termo} onChange={(e) => setTermo(e.target.value)} className="pl-10" />
             </div>
           </Field>
           <Field label="Agravo">

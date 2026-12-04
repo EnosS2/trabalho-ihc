@@ -8,12 +8,22 @@ import { Aviso } from '@/components/ui/Feedback'
 import { Checkbox, Field, GrupoCampos, Input, InputData, Select } from '@/components/ui/Form'
 import type { PessoaInput } from '@/data/api'
 import { useReferencias } from '@/data/hooks'
-import { validarCns, validarCpf } from '@/domain/rules/documentos'
+import { LIMITE, mascararCns, mascararCpf, mascararTelefone, nomeDePessoaValido, numeroDeEnderecoValido } from '@/domain/rules/campos'
+import { formatarCns, formatarCpf, validarCns, validarCpf } from '@/domain/rules/documentos'
 import { ESCOLARIDADE_ROTULO, RACA_ROTULO, SEXO_ROTULO } from '@/domain/rotulos'
 import type { Escolaridade, Pessoa, RacaCor, Sexo } from '@/domain/types'
 import { diasEntre, hojeISO } from '@/lib/datas'
 
 const digitos = (v: string) => v.replace(/\D/g, '')
+const SO_LETRAS = 'Use só letras (sem números ou símbolos).'
+const ate = (n: number) => `Use até ${n} caracteres.`
+/** Nome opcional (nome social, nome da mãe): só letras, se preenchido. */
+const nomeOpcional = z
+  .string()
+  .trim()
+  .max(LIMITE.nome, ate(LIMITE.nome))
+  .refine((v) => !v || nomeDePessoaValido(v), SO_LETRAS)
+  .optional()
 
 const esquema = z
   .object({
@@ -21,8 +31,10 @@ const esquema = z
       .string()
       .trim()
       .min(1, 'Informe o nome.')
+      .max(LIMITE.nome, ate(LIMITE.nome))
+      .refine(nomeDePessoaValido, SO_LETRAS)
       .refine((v) => v.split(/\s+/).length >= 2, 'Informe nome e sobrenome.'),
-    nomeSocial: z.string().trim().optional(),
+    nomeSocial: nomeOpcional,
     dataNascimento: z
       .string()
       .min(1, 'Informe a data de nascimento completa (dd/mm/aaaa).')
@@ -36,19 +48,22 @@ const esquema = z
       .string()
       .optional()
       .refine((v) => !v || validarCpf(v), 'CPF inválido: confira os dígitos.'),
-    nomeMae: z.string().trim().optional(),
-    racaCor: z.string().min(1, 'Selecione (use "Ignorado" só se a pessoa não quiser declarar).'),
-    escolaridade: z.string().min(1, 'Selecione (use "Ignorado" só se a pessoa não souber informar).'),
+    nomeMae: nomeOpcional,
+    racaCor: z.string().min(1, 'Selecione a raça/cor.'),
+    escolaridade: z.string().min(1, 'Selecione a escolaridade.'),
     telefone: z
       .string()
       .optional()
       .refine((v) => !v || [10, 11].includes(digitos(v).length), 'Telefone com DDD: 10 ou 11 dígitos.'),
     situacaoDeRua: z.boolean(),
-    pontoReferencia: z.string().optional(),
-    logradouro: z.string().trim(),
-    numero: z.string().trim(),
-    bairro: z.string().trim(),
-    complemento: z.string().optional(),
+    pontoReferencia: z.string().trim().max(LIMITE.pontoReferencia, ate(LIMITE.pontoReferencia)).optional(),
+    logradouro: z.string().trim().max(LIMITE.logradouro, ate(LIMITE.logradouro)),
+    numero: z
+      .string()
+      .trim()
+      .refine((v) => !v || numeroDeEnderecoValido(v), 'Use só o número (ex.: 120 ou 45B) ou "s/n".'),
+    bairro: z.string().trim().max(LIMITE.bairro, ate(LIMITE.bairro)),
+    complemento: z.string().trim().max(LIMITE.complemento, ate(LIMITE.complemento)).optional(),
     microareaId: z.string().optional(),
     gestante: z.boolean(),
     dum: z.string().optional(),
@@ -78,12 +93,12 @@ function paraValores(p?: Pessoa): Valores {
     nomeSocial: p?.nomeSocial ?? '',
     dataNascimento: p?.dataNascimento ?? '',
     sexo: (p?.sexo ?? '') as Sexo,
-    cns: p?.cns ?? '',
-    cpf: p?.cpf ?? '',
+    cns: p?.cns ? formatarCns(p.cns) : '',
+    cpf: p?.cpf ? formatarCpf(p.cpf) : '',
     nomeMae: p?.nomeMae ?? '',
     racaCor: p?.racaCor ?? '',
     escolaridade: p?.escolaridade ?? '',
-    telefone: p?.telefone ?? '',
+    telefone: p?.telefone ? mascararTelefone(p.telefone) : '',
     situacaoDeRua: p?.situacaoDeRua ?? false,
     pontoReferencia: p?.pontoReferencia ?? '',
     logradouro: p?.endereco.logradouro ?? '',
@@ -122,7 +137,7 @@ export function paraPessoaInput(v: Valores): PessoaInput {
 /**
  * Formulário de cadastro. Agrupado em blocos (Gestalt proximidade) na ordem da ficha de
  * notificação, para que o cadastro já nasça completo. Campos de qualidade (raça/cor,
- * escolaridade) exigem escolha explícita — "Ignorado" precisa ser selecionado de propósito.
+ * escolaridade) exigem escolha explícita — "Não quis declarar"/"Não sabe informar" (ignorado no SINAN) precisa ser escolhido de propósito.
  */
 export function PessoaFormulario({
   pessoa,
@@ -167,10 +182,10 @@ export function PessoaFormulario({
 
       <GrupoCampos legenda="Identificação">
         <Field label="Nome completo" obrigatorio erro={errors.nome?.message} className="sm:col-span-2">
-          <Input autoComplete="off" {...register('nome')} />
+          <Input autoComplete="off" maxLength={LIMITE.nome} {...register('nome')} />
         </Field>
         <Field label="Nome social" erro={errors.nomeSocial?.message}>
-          <Input autoComplete="off" {...register('nomeSocial')} />
+          <Input autoComplete="off" maxLength={LIMITE.nome} {...register('nomeSocial')} />
         </Field>
         {/* O Controller fica por fora: o <Field> liga rótulo, dica e erro ao filho direto (o campo). */}
         <Controller
@@ -193,13 +208,13 @@ export function PessoaFormulario({
           </Select>
         </Field>
         <Field label="Nome da mãe" erro={errors.nomeMae?.message}>
-          <Input autoComplete="off" {...register('nomeMae')} />
+          <Input autoComplete="off" maxLength={LIMITE.nome} {...register('nomeMae')} />
         </Field>
         <Field label="Cartão Nacional de Saúde (CNS)" erro={errors.cns?.message}>
-          <Input inputMode="numeric" className="tabular" maxLength={18} {...register('cns')} />
+          <Input inputMode="numeric" className="tabular" placeholder="000 0000 0000 0000" mascara={mascararCns} {...register('cns')} />
         </Field>
         <Field label="CPF" erro={errors.cpf?.message}>
-          <Input inputMode="numeric" className="tabular" maxLength={14} {...register('cpf')} />
+          <Input inputMode="numeric" className="tabular" placeholder="000.000.000-00" mascara={mascararCpf} {...register('cpf')} />
         </Field>
       </GrupoCampos>
 
@@ -228,7 +243,7 @@ export function PessoaFormulario({
 
       <GrupoCampos legenda="Contato e endereço">
         <Field label="Telefone com DDD" erro={errors.telefone?.message}>
-          <Input type="tel" inputMode="tel" autoComplete="off" {...register('telefone')} />
+          <Input type="tel" inputMode="tel" autoComplete="off" className="tabular" placeholder="(51) 99999-9999" mascara={mascararTelefone} {...register('telefone')} />
         </Field>
         <Field label="Microárea">
           <Select {...register('microareaId')}>
@@ -246,22 +261,22 @@ export function PessoaFormulario({
           {...register('situacaoDeRua')}
         />
         {situacaoDeRua ? (
-          <Field label="Onde costuma ficar (praça, marquise, abrigo)" className="sm:col-span-2">
-            <Input autoComplete="off" {...register('pontoReferencia')} />
+          <Field label="Onde costuma ficar (praça, marquise, abrigo)" erro={errors.pontoReferencia?.message} className="sm:col-span-2">
+            <Input autoComplete="off" maxLength={LIMITE.pontoReferencia} {...register('pontoReferencia')} />
           </Field>
         ) : (
           <>
             <Field label="Logradouro" obrigatorio erro={errors.logradouro?.message} className="sm:col-span-2">
-              <Input autoComplete="off" {...register('logradouro')} />
+              <Input autoComplete="off" maxLength={LIMITE.logradouro} {...register('logradouro')} />
             </Field>
             <Field label="Número" obrigatorio erro={errors.numero?.message}>
-              <Input autoComplete="off" {...register('numero')} />
+              <Input autoComplete="off" maxLength={LIMITE.numero} {...register('numero')} />
             </Field>
-            <Field label="Complemento">
-              <Input autoComplete="off" {...register('complemento')} />
+            <Field label="Complemento" erro={errors.complemento?.message}>
+              <Input autoComplete="off" maxLength={LIMITE.complemento} {...register('complemento')} />
             </Field>
             <Field label="Bairro" obrigatorio erro={errors.bairro?.message} className="sm:col-span-2">
-              <Input autoComplete="off" {...register('bairro')} />
+              <Input autoComplete="off" maxLength={LIMITE.bairro} {...register('bairro')} />
             </Field>
           </>
         )}

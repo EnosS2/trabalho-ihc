@@ -71,3 +71,24 @@ describe('bloqueio da tela', () => {
     expect(a.acessos[0].usuarioNome).toBe('Ana Paula Ribeiro')
   })
 })
+
+describe('busca ativa e sigilo', () => {
+  it('agente comunitário vê a prioridade, sem agravo nem gestação; a gestante vem primeiro', async () => {
+    await sair()
+    await entrarComCredenciais({ email: 'joana.martins@demo.poa', senha: 'acs123' })
+    const lista = await api.listarBuscaAtiva({ status: 'aberta' })
+    expect(lista.length).toBeGreaterThan(0)
+    for (const t of lista) {
+      expect(t.agravo).toBeUndefined()
+      expect(t.gestante).toBeUndefined()
+    }
+    const primeiraSemPrioridade = lista.findIndex((t) => !t.prioridade)
+    if (primeiraSemPrioridade >= 0) expect(lista.slice(primeiraSemPrioridade).some((t) => t.prioridade)).toBe(false)
+
+    await sair()
+    await entrarComCredenciais({ email: 'ana.ribeiro@demo.poa', senha: 'equipe123' })
+    const daEquipe = await api.listarBuscaAtiva({ status: 'aberta' })
+    expect(daEquipe.every((t) => t.gestante === t.prioridade)).toBe(true)
+    expect(daEquipe.some((t) => t.prioridade)).toBe(true)
+  })
+})

@@ -30,7 +30,7 @@ const PERGUNTAS: { p: string; r: string }[] = [
   },
   {
     p: 'Por que o sistema insiste em raça/cor e escolaridade?',
-    r: 'O Boletim Epidemiológico nº 99 da DVS mostrou 43,6% de escolaridade ignorada em sífilis adquirida (2024). “Ignorado” é aceito, mas precisa ser escolhido de propósito e aparece como pendência de qualidade na notificação.',
+    r: 'O Boletim Epidemiológico nº 99 da DVS mostrou 43,6% de escolaridade ignorada em sífilis adquirida (2024). “Não sabe informar” e “Não quis declarar” (o “Ignorado” da ficha) são aceitos, mas precisam ser escolhidos de propósito e aparecem como pendência de qualidade na notificação.',
   },
   {
     p: 'Qual lote o sistema sugere?',

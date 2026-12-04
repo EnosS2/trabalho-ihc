@@ -95,7 +95,7 @@ export default function PessoaDetalhePage() {
 
       {ignorados.length > 0 && (
         <Aviso tom="atencao" className="mb-6" titulo="Cadastro incompleto para a notificação">
-          Faltando ou ignorado: {ignorados.join(', ')}. Aproveite o atendimento para completar.
+          Faltando ou não informado: {ignorados.join(', ')}. Aproveite o atendimento para completar.
         </Aviso>
       )}
 
@@ -175,8 +175,8 @@ export default function PessoaDetalhePage() {
                 { rotulo: 'CNS', valor: <span className="tabular">{revelar ? formatarCns(p.cns) : mascararDocumento(p.cns)}</span> },
                 { rotulo: 'CPF', valor: <span className="tabular">{revelar ? formatarCpf(p.cpf) : mascararDocumento(p.cpf)}</span> },
                 { rotulo: 'Nome da mãe', valor: p.nomeMae ?? <Badge tom="atencao">Não informado</Badge> },
-                { rotulo: 'Raça/cor', valor: p.racaCor === 'ignorado' ? <Badge tom="atencao">Ignorado</Badge> : RACA_ROTULO[p.racaCor] },
-                { rotulo: 'Escolaridade', valor: p.escolaridade === 'ignorado' ? <Badge tom="atencao">Ignorado</Badge> : ESCOLARIDADE_ROTULO[p.escolaridade] },
+                { rotulo: 'Raça/cor', valor: p.racaCor === 'ignorado' ? <Badge tom="atencao">{RACA_ROTULO.ignorado}</Badge> : RACA_ROTULO[p.racaCor] },
+                { rotulo: 'Escolaridade', valor: p.escolaridade === 'ignorado' ? <Badge tom="atencao">{ESCOLARIDADE_ROTULO.ignorado}</Badge> : ESCOLARIDADE_ROTULO[p.escolaridade] },
                 { rotulo: 'Telefone', valor: p.telefone ? <a className="text-primary hover:underline" href={`tel:${p.telefone}`}>{formatarTelefone(p.telefone)}</a> : <Badge tom="atencao">Não informado</Badge> },
                 { rotulo: 'Endereço', valor: enderecoDeExibicao(p) },
                 { rotulo: 'Microárea', valor: microarea?.descricao ?? 'Fora de área' },

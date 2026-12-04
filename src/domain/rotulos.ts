@@ -98,13 +98,14 @@ export const MOTIVO_ROTULO: Record<MotivoTestagem, string> = {
 /** Sexo como a ficha de notificação pede (SINAN: M, F, I). O código I ("Ignorado" na ficha) aparece como "Não informado". */
 export const SEXO_ROTULO: Record<Sexo, string> = { F: 'Feminino', M: 'Masculino', I: 'Não informado' }
 
+/** "Ignorado" (código 9 do SINAN) aparece dizendo o motivo, como o sexo "I" acima. */
 export const RACA_ROTULO: Record<RacaCor, string> = {
   branca: 'Branca',
   preta: 'Preta',
   parda: 'Parda',
   amarela: 'Amarela',
   indigena: 'Indígena',
-  ignorado: 'Ignorado',
+  ignorado: 'Não quis declarar',
 }
 
 export const ESCOLARIDADE_ROTULO: Record<Escolaridade, string> = {
@@ -115,7 +116,7 @@ export const ESCOLARIDADE_ROTULO: Record<Escolaridade, string> = {
   medio_completo: 'Médio completo',
   superior_incompleto: 'Superior incompleto',
   superior_completo: 'Superior completo',
-  ignorado: 'Ignorado',
+  ignorado: 'Não sabe informar',
 }
 
 export const STATUS_CASO_ROTULO: Record<StatusCaso, string> = {

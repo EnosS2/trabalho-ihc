@@ -10,6 +10,7 @@ import { Field, Input, InputSenha } from '@/components/ui/Form'
 import { useAcessosDemo, useEntrarComCredenciais, useSair, useSessao } from '@/data/hooks'
 import { NIVEL_ACESSO } from '@/domain/permissoes'
 import { PERFIL_ROTULO } from '@/domain/rotulos'
+import { LIMITE } from '@/domain/rules/campos'
 
 /** Rota /entrar: login fictício (e-mail + senha validados pela API mock), com os acessos de demonstração ao lado. */
 export default function LoginPage() {
@@ -101,6 +102,7 @@ export default function LoginPage() {
                   type="email"
                   autoComplete="username"
                   inputMode="email"
+                  maxLength={LIMITE.email}
                   autoFocus={!estado?.email}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}

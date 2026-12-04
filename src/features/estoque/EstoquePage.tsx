@@ -15,6 +15,7 @@ import { TabPanel, Tabs } from '@/components/ui/Tabs'
 import { useToast } from '@/components/ui/Toast'
 import { useBaixaLote, useEntradaLote, useEstoque, useFechamento, useMovimentacoes } from '@/data/hooks'
 import { MOVIMENTACAO_ROTULO, TIPO_TESTE_ROTULO, TIPOS_TESTE } from '@/domain/rotulos'
+import { inteiroEntre, LIMITE, loteValido, MAXIMO } from '@/domain/rules/campos'
 import type { LoteInsumo, TipoMovimentacao, TipoTeste } from '@/domain/types'
 import { diasEntre, formatarData, formatarMes, hojeISO, mesDe, somarDias } from '@/lib/datas'
 import { cn } from '@/lib/cn'
@@ -40,9 +41,10 @@ function DialogoEntrada({ aberto, aoFechar }: { aberto: boolean; aoFechar: () =>
     if (!f.tipo) e.tipo = 'Selecione o tipo de teste.'
     if (!f.fabricante.trim()) e.fabricante = 'Informe o fabricante.'
     if (!f.lote.trim()) e.lote = 'Informe o número do lote.'
+    else if (!loteValido(f.lote)) e.lote = 'Use só letras, números, hífen, ponto ou barra.'
     if (!f.validade) e.validade = 'Informe a validade completa (dd/mm/aaaa).'
     else if (f.validade <= hojeISO()) e.validade = 'Lote vencido não pode entrar no estoque.'
-    if (!(Number(f.quantidade) > 0)) e.quantidade = 'Informe a quantidade recebida.'
+    if (inteiroEntre(f.quantidade, 1, MAXIMO.quantidade) === null) e.quantidade = `Informe a quantidade em unidades: número inteiro de 1 a ${MAXIMO.quantidade}.`
     setErros(e)
     if (Object.keys(e).length) return
     try {
@@ -75,16 +77,16 @@ function DialogoEntrada({ aberto, aoFechar }: { aberto: boolean; aoFechar: () =>
           </Select>
         </Field>
         <Field label="Fabricante" obrigatorio erro={erros.fabricante}>
-          <Input value={f.fabricante} onChange={(e) => setF({ ...f, fabricante: e.target.value })} />
+          <Input maxLength={LIMITE.fabricante} value={f.fabricante} onChange={(e) => setF({ ...f, fabricante: e.target.value })} />
         </Field>
         <Field label="Número do lote" obrigatorio erro={erros.lote}>
-          <Input className="tabular uppercase" value={f.lote} onChange={(e) => setF({ ...f, lote: e.target.value })} />
+          <Input className="tabular uppercase" maxLength={LIMITE.lote} value={f.lote} onChange={(e) => setF({ ...f, lote: e.target.value })} />
         </Field>
         <Field label="Validade" obrigatorio erro={erros.validade}>
           <InputData value={f.validade} onChange={(v) => setF({ ...f, validade: v })} />
         </Field>
         <Field label="Quantidade (testes)" obrigatorio erro={erros.quantidade}>
-          <Input type="number" inputMode="numeric" min={1} value={f.quantidade} onChange={(e) => setF({ ...f, quantidade: e.target.value })} />
+          <Input type="number" inputMode="numeric" min={1} max={MAXIMO.quantidade} step={1} value={f.quantidade} onChange={(e) => setF({ ...f, quantidade: e.target.value })} />
         </Field>
       </div>
     </Dialog>
@@ -105,7 +107,7 @@ function DialogoBaixa({ lote, aoFechar }: { lote: LoteInsumo | null; aoFechar: (
   const salvar = async () => {
     const n = Number(qtd)
     const e: typeof erros = {}
-    if (!qtd.trim() || !Number.isInteger(n) || n === 0) e.qtd = 'Informe a quantidade em unidades (número inteiro, diferente de zero).'
+    if (inteiroEntre(qtd, -MAXIMO.quantidade, MAXIMO.quantidade) === null || n === 0) e.qtd = 'Informe a quantidade em unidades (número inteiro, diferente de zero).'
     else if (tipo !== 'ajuste' && n < 0) e.qtd = 'Use um número positivo: a baixa já retira do saldo.'
     else if (tipo !== 'ajuste' && n > saldo) e.qtd = `O lote tem só ${plural(saldo, 'unidade')}.`
     else if (tipo === 'ajuste' && saldo + n < 0) e.qtd = `O saldo não pode ficar negativo: o lote tem ${plural(saldo, 'unidade')}.`
@@ -150,7 +152,7 @@ function DialogoBaixa({ lote, aoFechar }: { lote: LoteInsumo | null; aoFechar: (
           <Input type="number" inputMode="numeric" step={1} value={qtd} onChange={(e) => setQtd(e.target.value)} />
         </Field>
         <Field label="Motivo" obrigatorio erro={erros.motivo}>
-          <Textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+          <Textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={LIMITE.motivo} />
         </Field>
       </div>
     </Dialog>

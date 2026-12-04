@@ -14,6 +14,7 @@ import { TabPanel, Tabs } from '@/components/ui/Tabs'
 import { useToast } from '@/components/ui/Toast'
 import { useAtualizarParametros, useParametros, useReferencias, useRestaurarDemo, useSalvarUsuario, useUsuarios } from '@/data/hooks'
 import { NIVEL_ACESSO } from '@/domain/permissoes'
+import { emailValido, inteiroEntre, LIMITE, MAXIMO, nomeDePessoaValido } from '@/domain/rules/campos'
 import { PERFIL_ROTULO, TIPO_TESTE_ROTULO, TIPOS_TESTE } from '@/domain/rotulos'
 import type { Parametros, Perfil, Usuario } from '@/domain/types'
 import { useEstadoNaUrl } from '@/lib/estadoNaUrl'
@@ -32,8 +33,9 @@ function DialogoUsuario({ usuario, aoFechar }: { usuario: Usuario | 'novo' | nul
   const local = f.perfil !== 'admin'
   const validar = () => {
     const e: typeof erros = {}
-    if (f.nome.trim().split(/\s+/).length < 2) e.nome = 'Informe nome e sobrenome.'
-    if (f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) e.email = 'E-mail inválido: confira o formato (nome@dominio).'
+    if (!nomeDePessoaValido(f.nome)) e.nome = 'Use só letras (sem números ou símbolos).'
+    else if (f.nome.trim().split(/\s+/).length < 2) e.nome = 'Informe nome e sobrenome.'
+    if (f.email && !emailValido(f.email)) e.email = 'E-mail inválido: confira o formato (nome@dominio).'
     if (local && !f.ubsId) e.ubsId = 'Selecione a UBS de lotação.'
     setErros(e)
     return Object.keys(e).length === 0
@@ -67,13 +69,13 @@ function DialogoUsuario({ usuario, aoFechar }: { usuario: Usuario | 'novo' | nul
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Nome" obrigatorio erro={erros.nome} className="sm:col-span-2">
-          <Input value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} />
+          <Input maxLength={LIMITE.nome} value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} />
         </Field>
         <Field label="E-mail institucional" erro={erros.email}>
-          <Input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
+          <Input type="email" maxLength={LIMITE.email} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
         </Field>
         <Field label="Cargo">
-          <Input value={f.cargo} onChange={(e) => setF({ ...f, cargo: e.target.value })} />
+          <Input maxLength={LIMITE.cargo} value={f.cargo} onChange={(e) => setF({ ...f, cargo: e.target.value })} />
         </Field>
         <Field label="Perfil de acesso" obrigatorio dica={NIVEL_ACESSO[f.perfil].descricao} className="sm:col-span-2">
           <Select value={f.perfil} onChange={(e) => setF({ ...f, perfil: e.target.value as Perfil })}>
@@ -112,22 +114,22 @@ function FormParametros({ p }: { p: Parametros }) {
   const salvar = useAtualizarParametros()
   const toast = useToast()
   const alterado = JSON.stringify(f) !== JSON.stringify(p)
-  // Campo vazio ou negativo não vira 0 em silêncio: fica marcado e bloqueia o salvamento.
-  const aoDigitar = (chave: string, texto: string, aplicar: (n: number) => void) => {
-    const n = Number(texto)
-    const valido = texto.trim() !== '' && Number.isInteger(n) && n >= 0
+  // Campo vazio, decimal, negativo ou acima do máximo não vira número em silêncio: fica marcado e bloqueia o salvamento.
+  const aoDigitar = (chave: string, texto: string, max: number, aplicar: (n: number) => void) => {
+    const n = inteiroEntre(texto, 0, max)
+    const valido = n !== null
     setInvalidos((xs) => {
       const novo = new Set(xs)
       if (valido) novo.delete(chave)
       else novo.add(chave)
       return novo
     })
-    if (valido) aplicar(n)
+    if (n !== null) aplicar(n)
   }
-  const erroDe = (chave: string) => (invalidos.has(chave) ? 'Informe um número inteiro de 0 em diante.' : undefined)
+  const erroDe = (chave: string, max: number) => (invalidos.has(chave) ? `Informe um número inteiro de 0 a ${max}.` : undefined)
   const num = (k: keyof Omit<Parametros, 'estoqueMinimo'>, rotulo: string, dica?: string) => (
-    <Field label={rotulo} dica={dica} erro={erroDe(k)}>
-      <Input type="number" min={0} step={1} inputMode="numeric" defaultValue={f[k]} key={`${k}-${versao}`} onChange={(e) => aoDigitar(k, e.target.value, (n) => setF((x) => ({ ...x, [k]: n })))} />
+    <Field label={rotulo} dica={dica} erro={erroDe(k, MAXIMO.prazoDias)}>
+      <Input type="number" min={0} max={MAXIMO.prazoDias} step={1} inputMode="numeric" defaultValue={f[k]} key={`${k}-${versao}`} onChange={(e) => aoDigitar(k, e.target.value, MAXIMO.prazoDias, (n) => setF((x) => ({ ...x, [k]: n })))} />
     </Field>
   )
   return (
@@ -160,15 +162,16 @@ function FormParametros({ p }: { p: Parametros }) {
       <GrupoCampos legenda="Estoque" className="lg:grid-cols-3">
         {num('alertaValidadeDias', 'Alertar validade com antecedência de')}
         {TIPOS_TESTE.map((t) => (
-          <Field key={t} label={`Mínimo de ${TIPO_TESTE_ROTULO[t]}`} erro={erroDe(`min-${t}`)}>
+          <Field key={t} label={`Mínimo de ${TIPO_TESTE_ROTULO[t]}`} erro={erroDe(`min-${t}`, MAXIMO.estoqueMinimo)}>
             <Input
               key={`min-${t}-${versao}`}
               type="number"
               min={0}
+              max={MAXIMO.estoqueMinimo}
               step={1}
               inputMode="numeric"
               defaultValue={f.estoqueMinimo[t]}
-              onChange={(e) => aoDigitar(`min-${t}`, e.target.value, (n) => setF((x) => ({ ...x, estoqueMinimo: { ...x.estoqueMinimo, [t]: n } })))}
+              onChange={(e) => aoDigitar(`min-${t}`, e.target.value, MAXIMO.estoqueMinimo, (n) => setF((x) => ({ ...x, estoqueMinimo: { ...x.estoqueMinimo, [t]: n } })))}
             />
           </Field>
         ))}

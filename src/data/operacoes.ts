@@ -196,6 +196,7 @@ const MOTIVO_CLINICO: Record<string, (agravo: Agravo) => string> = {
   coleta: (a) => `Não compareceu para coleta do confirmatório (${AGRAVO_ROTULO[a]})`,
   inicio_tratamento: (a) => `Não iniciou o tratamento (${AGRAVO_ROTULO[a]})`,
   dose: () => 'Dose de benzilpenicilina em atraso',
+  reinicio: () => 'Esquema de benzilpenicilina interrompido: reiniciar',
   vdrl: () => 'VDRL de seguimento em atraso',
 }
 

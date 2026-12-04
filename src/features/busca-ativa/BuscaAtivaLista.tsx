@@ -2,7 +2,7 @@ import { MapPin, MessageSquare, Phone } from 'lucide-react'
 import { useState } from 'react'
 import { usePode, useSessaoAtiva } from '@/app/sessao'
 import { ICONE } from '@/components/icones'
-import { AgravoBadge, Badge } from '@/components/ui/Badge'
+import { AgravoBadge, Badge, GestanteBadge } from '@/components/ui/Badge'
 import { botaoClasses, Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
 import { Carregando, EstadoErro, EstadoVazio } from '@/components/ui/Feedback'
@@ -18,6 +18,7 @@ import { formatarData } from '@/lib/datas'
 import { plural } from '@/lib/texto'
 import { useEstadoNaUrl } from '@/lib/estadoNaUrl'
 import { enderecoDeExibicao, enderecoParaMapa, nomeDeExibicao } from '@/domain/rules/pessoa'
+import { LIMITE } from '@/domain/rules/campos'
 
 const MEIOS: { valor: TentativaContato['meio']; rotulo: string; icone: typeof Phone }[] = [
   { valor: 'visita', rotulo: 'Visita domiciliar', icone: MapPin },
@@ -93,7 +94,7 @@ function DialogoTentativa({ tarefa, aoFechar }: { tarefa: TarefaResumo | null; a
           </Select>
         </Field>
         <Field label="Observação">
-          <Textarea value={obs} onChange={(e) => setObs(e.target.value)} maxLength={400} />
+          <Textarea value={obs} onChange={(e) => setObs(e.target.value)} maxLength={LIMITE.observacao} />
         </Field>
       </div>
     </Dialog>
@@ -154,7 +155,10 @@ export default function BuscaAtivaLista() {
             <li key={t.tarefa.id} className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-card">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="text-lg font-bold">{nomeDeExibicao(t.pessoa)}</p>
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-lg font-bold">
+                    {nomeDeExibicao(t.pessoa)}
+                    {t.prioridade && (t.gestante ? <GestanteBadge /> : <Badge tom="atencao">Prioridade</Badge>)}
+                  </p>
                   <Meta
                     itens={[
                       `${t.pessoa.idade} anos`,

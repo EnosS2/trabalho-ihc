@@ -4,8 +4,8 @@ import { ICONE } from '@/components/icones'
 import { AgravoBadge, Badge, GestanteBadge, PrazoBadge } from '@/components/ui/Badge'
 import { Card, CardBody } from '@/components/ui/Card'
 import { DataTable } from '@/components/ui/DataTable'
-import { Aviso, Carregando, EstadoErro, EstadoVazio } from '@/components/ui/Feedback'
-import { PageHeader, Resumo, Stat } from '@/components/ui/Layout'
+import { Carregando, EstadoErro, EstadoVazio } from '@/components/ui/Feedback'
+import { PageHeader } from '@/components/ui/Layout'
 import { TabPanel, Tabs } from '@/components/ui/Tabs'
 import { useNotificacoes } from '@/data/hooks'
 import { AGRAVO_NOTIFICACAO_ROTULO, DESTINO_ROTULO } from '@/domain/rotulos'
@@ -19,27 +19,17 @@ export default function NotificacoesPage() {
   const idBase = useId()
   const lista = (todas.data ?? []).filter((n) => n.notificacao.status === aba)
   const pendentes = (todas.data ?? []).filter((n) => n.notificacao.status === 'pendente')
-  const media = todas.data?.length ? Math.round(todas.data.reduce((s, n) => s + n.completude.percentual, 0) / todas.data.length) : 0
+  const foraDoPrazo = pendentes.filter((n) => n.atrasada).length
 
   return (
     <>
       <PageHeader
         titulo="Notificações"
       />
-      <Aviso tom="info" className="mb-6" titulo="Para onde vai cada notificação (Porto Alegre)">
-        Sífilis adquirida, sífilis em gestante, HIV e hepatites: <strong>Sistema Sentinela</strong>. Gestante HIV + criança
-        exposta: <strong>ficha editável por e-mail à DVS</strong>.
-      </Aviso>
       {todas.isLoading && <Carregando />}
       {todas.error && <EstadoErro erro={todas.error} />}
       {todas.data && (
         <>
-          <Resumo className="mb-6">
-            <Stat rotulo="Pendentes" valor={pendentes.length} detalhe="aguardando envio" tom={pendentes.length ? 'atencao' : 'sucesso'} />
-            <Stat rotulo="Fora do prazo" valor={pendentes.filter((n) => n.atrasada).length} detalhe="passaram do prazo de envio" tom={pendentes.some((n) => n.atrasada) ? 'perigo' : 'sucesso'} />
-            <Stat rotulo="Prontas para enviar" valor={pendentes.filter((n) => n.completude.pronta).length} detalhe="campos obrigatórios completos" tom="primario" />
-            <Stat rotulo="Completude média" valor={`${media}%`} detalhe="de todas as fichas" />
-          </Resumo>
           <Card>
             <CardBody className="pt-2">
               <Tabs
@@ -53,6 +43,9 @@ export default function NotificacoesPage() {
                 ]}
               />
               <TabPanel idBase={idBase} id={aba} className="pt-4 focus:outline-none">
+                {aba === 'pendente' && foraDoPrazo > 0 && (
+                  <p className="mb-3 text-sm font-bold text-danger">{foraDoPrazo === 1 ? '1 notificação fora do prazo de envio.' : `${foraDoPrazo} notificações fora do prazo de envio.`}</p>
+                )}
                 <DataTable
                   legenda={aba === 'pendente' ? 'Notificações a enviar' : 'Notificações enviadas'}
                   linhas={lista}
@@ -83,7 +76,7 @@ export default function NotificacoesPage() {
                           <AgravoBadge agravo={n.caso.agravo} />
                           {AGRAVO_NOTIFICACAO_ROTULO[n.notificacao.agravoNotificacao]}
                           {n.caso.gestante && <GestanteBadge />}
-                          {/* Quase tudo vai ao Sentinela (aviso acima); só a exceção é dita na linha. */}
+                          {/* Quase tudo vai ao Sentinela (nota abaixo da tabela); só a exceção é dita na linha. */}
                           {n.notificacao.destino !== 'sentinela' && <span className="basis-full text-sm text-muted">{DESTINO_ROTULO[n.notificacao.destino]}</span>}
                         </span>
                       ),
@@ -108,19 +101,20 @@ export default function NotificacoesPage() {
                         n.notificacao.status === 'enviada' ? (
                           <span className="text-sm text-muted">{n.notificacao.protocolo ?? '—'}</span>
                         ) : (
-                          // Um texto só: o percentual e o que falta (ou "pronta"). Sem barra, para a cor não contradizer o número.
-                          <span className="text-sm">
-                            <span className="tabular">{n.completude.percentual}%</span>
-                            {n.completude.pronta ? (
-                              <span className="font-bold text-success">, pronta para enviar</span>
-                            ) : (
-                              <span className="font-bold text-danger">. Falta: {n.completude.faltandoObrigatorios.map((c) => c.rotulo).join(', ')}</span>
-                            )}
-                          </span>
+                          // Só o que decide o envio: pronta ou o que falta. A porcentagem contava campos opcionais e
+                          // fazia "75%, pronta" parecer contradição.
+                          n.completude.pronta ? (
+                            <span className="text-sm font-bold text-success">Pronta</span>
+                          ) : (
+                            <span className="text-sm font-bold text-danger">Falta: {n.completude.faltandoObrigatorios.map((c) => c.rotulo).join(', ')}</span>
+                          )
                         ),
                     },
                   ]}
                 />
+                <p className="mt-4 text-sm text-muted">
+                  Vão para o Sistema Sentinela, exceto gestante com HIV e criança exposta: ficha por e-mail à DVS.
+                </p>
               </TabPanel>
             </CardBody>
           </Card>

@@ -30,12 +30,13 @@ Caminhos relativos a `src/`. Atualize esta seção ao criar, mover ou renomear a
 - `domain/personas.ts` — `PERSONA` de cada perfil: nome, quem é, motivo de uso, tarefas, o que não vê.
 - `domain/parametros.ts` — prazos e estoque mínimo padrão; `MINUTOS_PARA_BLOQUEIO` (tela bloqueia sem uso).
 - `domain/rules/fluxograma.ts` — interpretação dos testes rápidos (HIV TR1/TR2, sífilis, hepatites) e condutas.
-- `domain/rules/seguimento.ts` — caso: criação, status derivado, pendências/prazos e ordem de urgência (`compararUrgencia`), ações (`aplicarAcao`), desfazer registros, etapas da fita.
+- `domain/rules/seguimento.ts` — caso: criação, status derivado, pendências/prazos e ordem de urgência (`compararUrgencia`; parceria de gestante sobe), ações (`aplicarAcao`), esquema interrompido (> 14 dias entre doses: `esquemaInterrompido`, ação `reiniciar_esquema`, doses antigas em `tratamento.interrompidos`), desfazer registros, etapas da fita, ordem da busca ativa (`compararBuscaAtiva`: gestante primeiro).
 - `domain/rules/notificacao.ts` — quando o caso é notificável, destino, prazo e completude da ficha.
 - `domain/rules/estoque.ts` — FEFO, alertas de validade/mínimo, resumo por tipo, fechamento SISLOGLAB (CSV).
 - `domain/rules/alertas.ts` — `montarAlertas`: lista do sino (pendências, notificações, estoque, busca ativa), graves primeiro; `separarVistos`/`assinaturaAlerta` ("Limpar" do sino).
 - `domain/rules/indicadores.ts` — indicadores por UBS/território.
 - `domain/rules/documentos.ts` — CNS/CPF (validar, formatar, mascarar), telefone.
+- `domain/rules/campos.ts` — `LIMITE` (tamanho máximo de cada campo de texto) e `MAXIMO` (numéricos); formato de nome, número do endereço, e-mail, lote, protocolo; `inteiroEntre`; máscaras de CPF, CNS e telefone enquanto se digita.
 - `domain/rules/pessoa.ts` — `nomeDeExibicao` (nome social), texto de busca, `enderecoDeExibicao`/`enderecoParaMapa` (pessoa em situação de rua: ponto de referência no lugar do endereço).
 
 **Dados (API mock com o contrato do futuro backend)**
@@ -50,9 +51,9 @@ Caminhos relativos a `src/`. Atualize esta seção ao criar, mover ou renomear a
 - `app/layout/` — `AppShell` (estrutura, sem rodapé), `Sidebar`, `Topbar` (identidade do usuário em todas as telas, menu do usuário, bloquear tela, sair), `TelaBloqueada` (desbloqueio com a senha da mesma conta), `Identidade` (`Avatar`, `perfilELotacao`), `SinoAlertas` (sino da barra superior, fonte única de alertas, com "Limpar"), `Suspenso` (painel suspenso do sino e do menu do usuário), `BuscaGlobal` (busca de pessoas, atalho `/`; escondida nas listas que têm busca própria), `Acessibilidade`, `AlternarTema`, `Logo`.
 
 **Design system (`components/`)**
-- `ui/Form.tsx` — `Field` (rótulo/dica/erro), `GrupoCampos`, `Input`, `InputData` (dd/mm/aaaa), `InputSenha`, `Select`, `Textarea`, `Checkbox`, `RadioCards`, `Segmented`.
+- `ui/Form.tsx` — `Field` (rótulo/dica/erro), `GrupoCampos`, `Input` (com `mascara`), `InputData` (dd/mm/aaaa), `InputSenha`, `Select`, `Textarea` (contador quando tem `maxLength`), `Checkbox`, `RadioCards`, `Segmented`.
 - `ui/Layout.tsx` — `PageHeader` (título, trilha, título da aba), `Resumo`/`Stat`, `Medidor`, `Stepper`, `LinhaDoTempo`, `DescricaoLista`, `Meta`.
-- `ui/Dialog.tsx` — `Dialog` (com `alteracoesPendentes`) e `ConfirmDialog`. `ui/Toast.tsx` — avisos, com ação opcional ("Desfazer").
+- `ui/Dialog.tsx` — `Dialog` (com `alteracoesPendentes`) e `ConfirmDialog`. `ui/Toast.tsx` — avisos, com ação opcional ("Desfazer"); com diálogo modal aberto, os avisos vão para dentro dele (senão ficariam atrás do fundo).
 - `ui/Badge.tsx` — `Badge`, `AgravoBadge`, `GestanteBadge`, `PrazoBadge`, `StatusCasoBadge`. `ui/FitaDoCaso.tsx` — trilha do caso.
 - `ui/Button.tsx`, `ui/Card.tsx`, `ui/Tabs.tsx`, `ui/DataTable.tsx` (tabela que vira cartões no celular; `destino` torna a linha inteira clicável), `ui/Feedback.tsx` (Carregando, EstadoVazio, EstadoErro, Aviso).
 - `icones.ts` — mapa único de ícones (`ICONE`). `graficos/GraficoBarras.tsx` — gráfico com alternativa em tabela.

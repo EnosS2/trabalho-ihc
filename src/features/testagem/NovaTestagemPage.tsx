@@ -29,6 +29,7 @@ import { formatarData, semanasGestacao } from '@/lib/datas'
 import { plural } from '@/lib/texto'
 import { cn } from '@/lib/cn'
 import { PessoaFormulario } from '@/features/pessoas/PessoaFormulario'
+import { inteiroEntre, LIMITE } from '@/domain/rules/campos'
 
 const PASSOS = ['Pessoa', 'Contexto', 'Testes', 'Conduta']
 /** Resultados mostrados no passo 1; acima disso, a tela pede para refinar a busca. */
@@ -48,6 +49,10 @@ function PassoPessoa({ selecionada, aoSelecionar }: { selecionada?: Pessoa; aoSe
   const [cadastrando, setCadastrando] = useState(false)
   const [cadastroAlterado, setCadastroAlterado] = useState(false)
   const { data, isFetching } = usePessoas(atraso)
+  // Busca curta não prova que a pessoa não está cadastrada: em vez de "Ninguém encontrado… cadastre", pede mais.
+  const buscado = atraso.trim()
+  const soDigitos = /^[\d.\s-]+$/.test(buscado)
+  const buscaCurta = buscado !== '' && (soDigitos ? buscado.replace(/\D/g, '').length < 4 : buscado.length < 3)
   const salvar = useSalvarPessoa()
   const toast = useToast()
 
@@ -70,14 +75,17 @@ function PassoPessoa({ selecionada, aoSelecionar }: { selecionada?: Pessoa; aoSe
         <Field label="Buscar pessoa">
           <div className="relative">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted" aria-hidden />
-            <Input type="search" value={termo} onChange={(e) => setTermo(e.target.value)} className="pl-10" autoFocus />
+            <Input type="search" maxLength={LIMITE.busca} value={termo} onChange={(e) => setTermo(e.target.value)} className="pl-10" autoFocus />
           </div>
         </Field>
         <div aria-live="polite" className="sr-only">
           {data ? plural(data.length, 'pessoa encontrada', 'pessoas encontradas') : ''}
         </div>
         {isFetching && !data && <Carregando />}
-        {data && data.length === 0 && (
+        {data && data.length === 0 && buscaCurta && (
+          <p className="text-sm text-muted">Digite ao menos 3 letras do nome ou 4 dígitos do CNS ou CPF.</p>
+        )}
+        {data && data.length === 0 && !buscaCurta && (
           <EstadoVazio
             icone={ICONE.pessoas}
             titulo="Ninguém encontrado"
@@ -433,7 +441,7 @@ export default function NovaTestagemPage() {
     if (passo === 1) {
       if (!motivo) e.motivo = 'Informe o motivo da testagem.'
       if (agravos.length === 0) e.agravos = 'Selecione ao menos um agravo.'
-      if (gestante && ig && (Number(ig) < 1 || Number(ig) > 42)) e.ig = 'Idade gestacional entre 1 e 42 semanas.'
+      if (gestante && ig && inteiroEntre(ig, 1, 42) === null) e.ig = 'Idade gestacional: número inteiro de 1 a 42 semanas.'
     }
     if (passo === 2 && !fluxoCompleto) e.testes = 'Conclua o fluxograma de todos os agravos antes de avançar.'
     setErros(e)
@@ -552,7 +560,7 @@ export default function NovaTestagemPage() {
                 />
                 {gestante && (
                   <Field label="Idade gestacional (semanas)" erro={erros.ig} dica={pessoa.dum ? `Calculada pela DUM (${formatarData(pessoa.dum)}).` : undefined}>
-                    <Input type="number" inputMode="numeric" min={1} max={42} value={ig} onChange={(e) => setIg(e.target.value)} />
+                    <Input type="number" inputMode="numeric" min={1} max={42} step={1} value={ig} onChange={(e) => setIg(e.target.value)} />
                   </Field>
                 )}
               </div>
@@ -683,7 +691,7 @@ export default function NovaTestagemPage() {
                 </div>
               ))}
               <Field label="Observações">
-                <Textarea value={observacoes} onChange={(e) => setObservacoes(e.target.value)} maxLength={500} />
+                <Textarea value={observacoes} onChange={(e) => setObservacoes(e.target.value)} maxLength={LIMITE.observacao} />
               </Field>
             </CardBody>
           </Card>

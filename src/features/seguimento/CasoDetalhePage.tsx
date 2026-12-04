@@ -15,16 +15,20 @@ import { Checkbox, Field, Input, InputData, RadioCards, Select, Textarea } from 
 import { DescricaoLista, LinhaDoTempo, PageHeader, type ItemLinhaDoTempo } from '@/components/ui/Layout'
 import { useToast } from '@/components/ui/Toast'
 import type { CasoDetalhe } from '@/data/api'
-import { useAcaoCaso, useCaso, useDesfazerRegistroCaso, useMarcarEnviada } from '@/data/hooks'
+import { useAcaoCaso, useCaso, useDesfazerRegistroCaso, useMarcarEnviada, useParametros } from '@/data/hooks'
+import { identificacaoValida, LIMITE, protocoloValido } from '@/domain/rules/campos'
 import { formatarCns, formatarCpf } from '@/domain/rules/documentos'
 import { enderecoDeExibicao, nomeDeExibicao } from '@/domain/rules/pessoa'
 import {
   curvaSorologica,
   descreverRegistro,
+  esquemaInterrompido,
   etapasDoCaso,
+  INTERVALO_MAXIMO_DOSES_DIAS,
   motivoParaNaoDesfazer,
   registroDaAcao,
   tratamentoPadrao,
+  ultimaDoseAplicada,
   type AcaoCaso,
   type RegistroDesfazivel,
   type TipoPendencia,
@@ -41,10 +45,10 @@ import {
   SEXO_ROTULO,
 } from '@/domain/rotulos'
 import type { TipoDesfecho } from '@/domain/types'
-import { agoraISO, formatarData, formatarDataHora, hojeISO, tempoRelativo } from '@/lib/datas'
+import { agoraISO, diasEntre, formatarData, formatarDataHora, hojeISO, tempoRelativo } from '@/lib/datas'
 import { plural } from '@/lib/texto'
 
-type TipoDialogo = 'coleta' | 'resultado' | 'tratamento' | 'dose' | 'seguimento' | 'parceria' | 'encerrar' | 'anotar' | null
+type TipoDialogo = 'coleta' | 'resultado' | 'tratamento' | 'dose' | 'reinicio' | 'seguimento' | 'parceria' | 'encerrar' | 'anotar' | null
 
 /** Rótulo curto do botão na linha da pendência (a linha já descreve o que fazer). */
 const ROTULO_NA_LINHA: Partial<Record<Exclude<TipoDialogo, null>, string>> = {
@@ -59,6 +63,7 @@ const ACAO_DA_PENDENCIA: Partial<Record<TipoPendencia, Exclude<TipoDialogo, null
   resultado: 'resultado',
   inicio_tratamento: 'tratamento',
   dose: 'dose',
+  reinicio: 'reinicio',
   vdrl: 'seguimento',
 }
 
@@ -84,6 +89,10 @@ function DialogoAcao({ tipo, detalhe, aoFechar }: { tipo: TipoDialogo; detalhe: 
   const [desfecho, setDesfecho] = useState<TipoDesfecho | ''>('')
   const [erro, setErro] = useState<ErroCampo>()
   const proximaDose = caso.tratamento?.doses.find((d) => !d.aplicadaEm)
+  const ultimaDose = ultimaDoseAplicada(caso)
+  const intervaloDoses = useParametros().data?.intervaloDoseSifilisDias
+  /** Dias entre a última dose aplicada e a data escolhida, para avisar antes de enviar (PCDT IST: máximo 14). */
+  const intervalo = ultimaDose?.aplicadaEm && data ? diasEntre(ultimaDose.aplicadaEm, data) : 0
   const alterado = data !== hoje || Boolean(resultado || titulo || texto.trim() || desfecho) || esquema !== esquemaInicial
   const erroDe = (campo: CampoErro) => (erro?.campo === campo ? erro.mensagem : undefined)
   const limparErro = () => setErro(undefined)
@@ -119,7 +128,25 @@ function DialogoAcao({ tipo, detalhe, aoFechar }: { tipo: TipoDialogo; detalhe: 
       titulo: `Aplicar ${proximaDose?.numero}ª dose`,
       rotulo: 'Registrar aplicação',
       sucesso: `${proximaDose?.numero}ª dose registrada.`,
-      montar: () => ({ tipo: 'aplicar_dose', numero: proximaDose!.numero, data }),
+      montar: () =>
+        intervalo > INTERVALO_MAXIMO_DOSES_DIAS
+          ? {
+              campo: 'data',
+              mensagem: `${intervalo} dias desde a ${ultimaDose!.numero}ª dose (máximo ${INTERVALO_MAXIMO_DOSES_DIAS}). Nessa data, o esquema precisa ser reiniciado.`,
+            }
+          : { tipo: 'aplicar_dose', numero: proximaDose!.numero, data },
+    },
+    reinicio: {
+      titulo: 'Reiniciar o esquema',
+      rotulo: 'Registrar nova 1ª dose',
+      sucesso: 'Esquema reiniciado: 1ª dose registrada.',
+      montar: () =>
+        intervalo <= INTERVALO_MAXIMO_DOSES_DIAS
+          ? {
+              campo: 'data',
+              mensagem: `Nessa data ainda faltam ${INTERVALO_MAXIMO_DOSES_DIAS} dias ou menos desde a ${ultimaDose?.numero}ª dose: aplique a dose seguinte.`,
+            }
+          : { tipo: 'reiniciar_esquema', data },
     },
     seguimento: {
       titulo: 'Registrar VDRL de seguimento',
@@ -133,7 +160,11 @@ function DialogoAcao({ tipo, detalhe, aoFechar }: { tipo: TipoDialogo; detalhe: 
       rotulo: 'Adicionar',
       sucesso: 'Parceria adicionada.',
       montar: () =>
-        texto.trim().length < 2 ? { campo: 'texto', mensagem: 'Informe um nome ou identificação.' } : { tipo: 'adicionar_parceria', id: idLocal(), nome: texto.trim() },
+        texto.trim().length < 2
+          ? { campo: 'texto', mensagem: 'Informe um nome ou identificação.' }
+          : !identificacaoValida(texto)
+            ? { campo: 'texto', mensagem: 'Use só letras, números e espaço.' }
+            : { tipo: 'adicionar_parceria', id: idLocal(), nome: texto.trim() },
     },
     encerrar: {
       titulo: 'Encerrar caso',
@@ -192,7 +223,7 @@ function DialogoAcao({ tipo, detalhe, aoFechar }: { tipo: TipoDialogo; detalhe: 
       <InputData
         value={data}
         max={hoje}
-        min={caso.abertoEm}
+        min={(tipo === 'dose' || tipo === 'reinicio') && ultimaDose?.aplicadaEm ? ultimaDose.aplicadaEm : caso.abertoEm}
         onChange={(v) => {
           setData(v)
           if (erro?.campo === 'data') limparErro()
@@ -251,7 +282,7 @@ function DialogoAcao({ tipo, detalhe, aoFechar }: { tipo: TipoDialogo; detalhe: 
         {campoData}
         {!(caso.tratamento && caso.tratamento.doses.length > 0) && (
           <Field label="Esquema ou conduta">
-            <Input value={esquema} onChange={(e) => setEsquema(e.target.value)} />
+            <Input maxLength={LIMITE.esquema} value={esquema} onChange={(e) => setEsquema(e.target.value)} />
           </Field>
         )}
         {caso.agravo === 'sifilis' && (
@@ -263,6 +294,18 @@ function DialogoAcao({ tipo, detalhe, aoFechar }: { tipo: TipoDialogo; detalhe: 
     conteudo = (
       <>
         <p className="text-sm text-muted">Prevista para {formatarData(proximaDose?.previstaEm)}.</p>
+        {campoData}
+      </>
+    )
+  if (tipo === 'reinicio')
+    conteudo = (
+      <>
+        <p className="text-sm">
+          A {ultimaDose?.numero}ª dose foi em {formatarData(ultimaDose?.aplicadaEm)}. Com mais de {INTERVALO_MAXIMO_DOSES_DIAS} dias sem a dose
+          seguinte, o esquema recomeça (PCDT IST): esta é a nova 1ª dose
+          {intervaloDoses ? `, e as outras duas ficam programadas a cada ${intervaloDoses} dias` : ''}. As doses anteriores continuam na
+          evolução clínica.
+        </p>
         {campoData}
       </>
     )
@@ -290,6 +333,8 @@ function DialogoAcao({ tipo, detalhe, aoFechar }: { tipo: TipoDialogo; detalhe: 
     conteudo = (
       <Field label="Nome ou identificação" obrigatorio erro={erroDe('texto')}>
         <Input
+          maxLength={LIMITE.nome}
+          placeholder="Nome ou apelido, só o necessário para convocar"
           value={texto}
           onChange={(e) => {
             setTexto(e.target.value)
@@ -322,7 +367,7 @@ function DialogoAcao({ tipo, detalhe, aoFechar }: { tipo: TipoDialogo; detalhe: 
         </Field>
         {campoData}
         <Field label="Observação">
-          <Textarea value={texto} onChange={(e) => setTexto(e.target.value)} />
+          <Textarea value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={LIMITE.observacao} />
         </Field>
       </>
     )
@@ -335,7 +380,8 @@ function DialogoAcao({ tipo, detalhe, aoFechar }: { tipo: TipoDialogo; detalhe: 
             setTexto(e.target.value)
             limparErro()
           }}
-          maxLength={600}
+          maxLength={LIMITE.anotacao}
+          placeholder="A equipe da UBS vê esta anotação. Escreva só o necessário para o cuidado."
         />
       </Field>
     )
@@ -391,6 +437,7 @@ function CartaoNotificacao({ d }: { d: CasoDetalhe }) {
   const toast = useToast()
   const [aberto, setAberto] = useState(false)
   const [protocolo, setProtocolo] = useState('')
+  const [erroProtocolo, setErroProtocolo] = useState<string>()
   const n = d.notificacao
   const c = d.completude
   const faltando = c.campos.filter((x) => !x.ok && x.obrigatorio)
@@ -441,9 +488,9 @@ function CartaoNotificacao({ d }: { d: CasoDetalhe }) {
               )}
               <span className={campo.ok ? '' : 'font-bold'}>{campo.rotulo}</span>
               <span className="sr-only">
-                {campo.ok ? ' preenchido' : campo.obrigatorio ? ' obrigatório, faltando' : campo.ignorado ? ' marcado como ignorado' : ' não preenchido'}
+                {campo.ok ? ' preenchido' : campo.obrigatorio ? ' obrigatório, faltando' : campo.ignorado ? ' não informado pela pessoa' : ' não preenchido'}
               </span>
-              {!campo.ok && campo.ignorado && <span className="text-muted">(ignorado)</span>}
+              {!campo.ok && campo.ignorado && <span className="text-muted">(não informado)</span>}
             </li>
           ))}
         </ul>
@@ -490,8 +537,12 @@ function CartaoNotificacao({ d }: { d: CasoDetalhe }) {
             <Button
               carregando={marcar.isPending}
               onClick={async () => {
+                if (n?.destino === 'sentinela' && protocolo.trim() && !protocoloValido(protocolo)) {
+                  setErroProtocolo('Use só letras, números e hífen, como aparece no Sentinela.')
+                  return
+                }
                 try {
-                  await marcar.mutateAsync({ id: n!.id, protocolo })
+                  await marcar.mutateAsync({ id: n!.id, protocolo: protocolo.trim() })
                   toast.sucesso('Envio registrado.')
                   setAberto(false)
                 } catch (e) {
@@ -510,8 +561,15 @@ function CartaoNotificacao({ d }: { d: CasoDetalhe }) {
               ? 'Faça a notificação no Sentinela e informe abaixo o número gerado.'
               : 'Envie a ficha editável por e-mail à DVS e informe abaixo a data e o assunto do e-mail.'}
           </Aviso>
-          <Field label={n?.destino === 'sentinela' ? 'Número da notificação no Sentinela' : 'Identificação do e-mail enviado'}>
-            <Input value={protocolo} onChange={(e) => setProtocolo(e.target.value)} />
+          <Field label={n?.destino === 'sentinela' ? 'Número da notificação no Sentinela' : 'Identificação do e-mail enviado'} erro={erroProtocolo}>
+            <Input
+              maxLength={n?.destino === 'sentinela' ? LIMITE.protocolo : LIMITE.assuntoEmail}
+              value={protocolo}
+              onChange={(e) => {
+                setProtocolo(e.target.value)
+                setErroProtocolo(undefined)
+              }}
+            />
           </Field>
         </div>
       </Dialog>
@@ -625,6 +683,22 @@ function linhaDoTempo(d: CasoDetalhe, botaoDesfazer?: (r: RegistroDesfazivel) =>
     itens.push({ id: 'res', ordem: c.resultadoEm, data: formatarData(c.resultadoEm), icone: ICONE.confirmatorio, tom: c.resultado === 'confirmado' ? 'perigo' : 'sucesso', titulo: `Resultado: ${c.resultado === 'confirmado' ? 'confirmado' : 'descartado'}${c.titulo ? ` (${c.titulo})` : ''}`, acao: desfazer({ tipo: 'resultado' }) })
   if (caso.tratamento?.iniciadoEm && caso.tratamento.doses.length === 0)
     itens.push({ id: 'trat', ordem: caso.tratamento.iniciadoEm, data: formatarData(caso.tratamento.iniciadoEm), icone: ICONE.tratamento, tom: 'primario', titulo: 'Tratamento iniciado', descricao: caso.tratamento.esquema, acao: desfazer({ tipo: 'tratamento' }) })
+  for (const [i, esquema] of (caso.tratamento?.interrompidos ?? []).entries()) {
+    for (const dose of esquema.doses)
+      if (dose.aplicadaEm) itens.push({ id: `int${i}-dose${dose.numero}`, ordem: dose.aplicadaEm, data: formatarData(dose.aplicadaEm), icone: ICONE.tratamento, titulo: `${dose.numero}ª dose aplicada (esquema interrompido)` })
+    const ultima = esquema.doses.filter((x) => x.aplicadaEm).at(-1)
+    const ehUltimoReinicio = i === caso.tratamento!.interrompidos!.length - 1
+    itens.push({
+      id: `reinicio${i}`,
+      ordem: `${esquema.reiniciadoEm}~`,
+      data: formatarData(esquema.reiniciadoEm),
+      icone: RotateCcw,
+      tom: 'atencao',
+      titulo: 'Esquema reiniciado',
+      descricao: ultima?.aplicadaEm ? `${diasEntre(ultima.aplicadaEm, esquema.reiniciadoEm)} dias desde a ${ultima.numero}ª dose (máximo ${INTERVALO_MAXIMO_DOSES_DIAS}).` : undefined,
+      acao: ehUltimoReinicio ? desfazer({ tipo: 'reinicio' }) : undefined,
+    })
+  }
   for (const dose of caso.tratamento?.doses ?? [])
     if (dose.aplicadaEm) itens.push({ id: `dose${dose.numero}`, ordem: dose.aplicadaEm, data: formatarData(dose.aplicadaEm), icone: ICONE.tratamento, tom: 'primario', titulo: `${dose.numero}ª dose aplicada`, acao: desfazer({ tipo: 'dose', numero: dose.numero }) })
   for (const s of caso.seguimento.filter((x) => !x.id.endsWith('-base')))
@@ -645,6 +719,7 @@ export default function CasoDetalhePage() {
   const { id } = useParams()
   const { data, isLoading, error } = useCaso(id)
   const podeEditar = usePode('caso.editar')
+  const podeEnviarNotificacao = usePode('notificacao.enviar')
   const [dialogo, setDialogo] = useState<TipoDialogo>(null)
   const [aDesfazer, setADesfazer] = useState<RegistroDesfazivel | null>(null)
   const [desfazendo, setDesfazendo] = useState(false)
@@ -678,7 +753,9 @@ export default function CasoDetalhePage() {
     if (c.coletadoEm && !c.resultado) acoes.push({ tipo: 'resultado', rotulo: 'Registrar resultado', primaria: true })
     const precisaTratar = c.resultado === 'confirmado' || (sifilis && caso.gestante)
     if (precisaTratar && !t?.iniciadoEm) acoes.push({ tipo: 'tratamento', rotulo: sifilis ? 'Aplicar 1ª dose' : 'Registrar início do tratamento', primaria: true })
-    if (t?.iniciadoEm && t.doses.some((d) => !d.aplicadaEm)) acoes.push({ tipo: 'dose', rotulo: `Aplicar ${t.doses.find((d) => !d.aplicadaEm)!.numero}ª dose`, primaria: true })
+    // Mais de 14 dias sem a dose seguinte: a dose não vale mais, a ação passa a ser reiniciar o esquema.
+    if (t?.iniciadoEm && esquemaInterrompido(caso, hojeISO())) acoes.push({ tipo: 'reinicio', rotulo: 'Reiniciar esquema', primaria: true })
+    else if (t?.iniciadoEm && t.doses.some((d) => !d.aplicadaEm)) acoes.push({ tipo: 'dose', rotulo: `Aplicar ${t.doses.find((d) => !d.aplicadaEm)!.numero}ª dose`, primaria: true })
     if (sifilis && t?.iniciadoEm) acoes.push({ tipo: 'seguimento', rotulo: 'Registrar VDRL de seguimento' })
     if (sifilis) acoes.push({ tipo: 'parceria', rotulo: 'Adicionar parceria' })
   }
@@ -688,7 +765,10 @@ export default function CasoDetalhePage() {
   // então a ação primária (uma só, pregnância) é a da primeira pendência que tem ação: a mais urgente, não a
   // primeira na ordem do cuidado. O que não resolve pendência (anotar, encerrar...) fica em "Outras ações".
   const acaoPorTipo = new Map(acoes.map((a) => [a.tipo, a]))
-  const linhas = data.pendencias.map((p) => {
+  // Quem não envia a notificação não a vê como tarefa sua: ela aparece em cinza, como algo que aguarda a gestão.
+  const pendencias = podeEnviarNotificacao ? data.pendencias : data.pendencias.filter((p) => p.tipo !== 'notificacao')
+  const notificacaoComAGestao = !podeEnviarNotificacao && data.pendencias.some((p) => p.tipo === 'notificacao')
+  const linhas = pendencias.map((p) => {
     const tipo = p.tipo === 'parceria' ? (caso.parcerias.length === 0 ? 'parceria' : undefined) : ACAO_DA_PENDENCIA[p.tipo]
     return { p, acao: tipo ? acaoPorTipo.get(tipo) : undefined }
   })
@@ -738,7 +818,7 @@ export default function CasoDetalhePage() {
           <Card aria-labelledby="t-prox">
             <CardHeader id="t-prox" titulo="Próximas ações" />
             <CardBody className="flex flex-col gap-4">
-              {data.pendencias.length === 0 ? (
+              {pendencias.length === 0 ? (
                 <Aviso tom="sucesso">{encerrado ? 'Caso encerrado.' : 'Nenhuma pendência no momento.'}</Aviso>
               ) : (
                 <ul className="flex flex-col gap-2">
@@ -765,6 +845,14 @@ export default function CasoDetalhePage() {
                     )
                   })}
                 </ul>
+              )}
+              {notificacaoComAGestao && (
+                <p className="text-sm text-muted">
+                  Notificação compulsória: aguarda envio pela gestão da UBS.{' '}
+                  <a href="#t-notif" className="font-bold text-primary hover:underline">
+                    Ver ficha
+                  </a>
+                </p>
               )}
               {data.tarefas.some((tf) => tf.status === 'aberta') && (
                 <p className="text-sm">
@@ -839,6 +927,11 @@ export default function CasoDetalhePage() {
                     <p className="text-sm text-muted">
                       {t.local === 'ubs' ? 'Na UBS' : 'No serviço especializado'}, início em {formatarData(t.iniciadoEm)}
                     </p>
+                    {t.interrompidos?.length ? (
+                      <p className="text-sm text-muted">
+                        Esquema reiniciado em {formatarData(t.interrompidos.at(-1)!.reiniciadoEm)} (mais de {INTERVALO_MAXIMO_DOSES_DIAS} dias entre doses).
+                      </p>
+                    ) : null}
                     {t.doses.length > 0 && (
                       <ol className="flex flex-col gap-1.5">
                         {t.doses.map((d) => (

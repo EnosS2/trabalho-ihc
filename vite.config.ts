@@ -6,7 +6,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 /**
- * Versão exibida no rodapé, para quem testa saber se está vendo a atualização mais recente:
+ * Versão exibida no fim da Central de ajuda, para quem testa saber se está vendo a atualização mais recente:
  * data e hash do último commit (no GitHub Pages, é o commit que foi publicado). Sem git, usa a hora do build.
  */
 function versaoDoSite() {

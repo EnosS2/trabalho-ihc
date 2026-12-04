@@ -110,7 +110,8 @@ Cada perfil entra num **painel próprio** com as tarefas do dia, sem telas que n
     exemplo de 6 para 7 pendências vencidas, e "Mostrar os já vistos" traz a lista de volta. É a fonte única de
     alertas: o menu lateral não tem contadores e o painel não repete os alertas. A regra que monta a lista é
     `montarAlertas`, e a que separa os já vistos é `separarVistos` (`src/domain/rules/alertas.ts`, com teste).
-  - **"Dar baixa" no próprio alerta** de lote vencido (sino e estoque), para quem gerencia o estoque.
+  - **"Dar baixa" no próprio alerta** de lote vencido (sino e estoque), para quem gerencia o estoque. Alertas de estoque
+    só aparecem no sino de quem gere o estoque; para a equipe, o sino diz quantas pendências vencidas são de gestante.
     Leva ao Estoque com o diálogo de baixa já aberto e preenchido (vencimento, saldo do lote).
   - **Próxima ação em destaque:** nos cartões do Seguimento e no topo da página da pessoa, a próxima ação do
     caso fica numa caixa própria (o que fazer em negrito, prazo e data limite), com fundo vermelho se vencida
@@ -261,3 +262,10 @@ universal, e a sigla é o signo que a equipe já usa no dia a dia.
 - **Tela bloqueada** acessível: `<dialog>` modal nativo (fica por cima de qualquer outro diálogo e torna o resto
   inerte), foco no campo de senha, `Esc` não fecha, erro de senha ligado ao campo, mostrar/ocultar senha.
 - Linguagem simples, sem jargão técnico de sistema.
+- **Regra clínica que bloqueia diz o que fazer** (prevenção e recuperação de erros): com mais de 14 dias sem a
+  dose seguinte de benzilpenicilina, o sistema não oferece mais "Aplicar 2ª dose" para depois recusá-la; a ação
+  vira "Reiniciar esquema", com a explicação do PCDT IST, e o esquema antigo fica na evolução clínica (com
+  "Desfazer"). Erros de ações feitas em diálogo aparecem dentro do diálogo, nunca atrás do fundo escurecido.
+- **Gestante primeiro também na busca ativa**; o agente comunitário vê só "Prioridade", sem gestação nem agravo.
+- **Orientação só no momento do erro**: busca curta pede mais letras em vez de sugerir cadastro (evita duplicata);
+  quem não envia a notificação vê "aguarda envio pela gestão"; anotação e parceria lembram a LGPD no próprio campo.

@@ -9,8 +9,9 @@ import { NIVEL_ACESSO, ehAgenteComunitario, pode, type Permissao } from '@/domai
 import { alertasEstoque, fechamentoMensal, fechamentoParaCsv, resumoPorTipo, selecionarLoteFEFO } from '@/domain/rules/estoque'
 import { calcularIndicadores, type Indicadores } from '@/domain/rules/indicadores'
 import { calcularCompletude } from '@/domain/rules/notificacao'
-import { avaliarRespostaSorologica, compararUrgencia, derivarStatus, descreverRegistro, pendenciasDoCaso, type AcaoCaso, type Pendencia } from '@/domain/rules/seguimento'
+import { avaliarRespostaSorologica, compararBuscaAtiva, compararUrgencia, derivarStatus, descreverRegistro, pendenciasDoCaso, type AcaoCaso, type Pendencia } from '@/domain/rules/seguimento'
 import { nomeDeExibicao, nomesPesquisaveis } from '@/domain/rules/pessoa'
+import { emailValido, LIMITE, loteValido, MAXIMO, nomeDePessoaValido } from '@/domain/rules/campos'
 import { validarCns, validarCpf } from '@/domain/rules/documentos'
 import { formatarMes } from '@/lib/datas'
 import { AGRAVO_ROTULO, PERFIL_ROTULO, TIPOS_TESTE } from '@/domain/rotulos'
@@ -342,6 +343,12 @@ export function salvarPessoa(dados: PessoaInput, id?: string) {
     const cpf = dados.cpf?.replace(/\D/g, '') || undefined
     if (cns && !validarCns(cns)) throw new ErroDeNegocio('CNS inválido. Confira os 15 dígitos.')
     if (cpf && !validarCpf(cpf)) throw new ErroDeNegocio('CPF inválido. Confira os dígitos.')
+    for (const nome of [dados.nome, dados.nomeSocial, dados.nomeMae]) {
+      if (nome && (nome.length > LIMITE.nome || !nomeDePessoaValido(nome))) {
+        throw new ErroDeNegocio(`Nome inválido: use só letras, até ${LIMITE.nome} caracteres.`)
+      }
+    }
+    if (dados.telefone && !/^\d{10,11}$/.test(dados.telefone)) throw new ErroDeNegocio('Telefone inválido: DDD e número, 10 ou 11 dígitos.')
     const duplicada = b.pessoas.find((p) => p.id !== id && ((cns && p.cns === cns) || (cpf && p.cpf === cpf)))
     if (duplicada) {
       throw new ErroDeNegocio(`Já existe cadastro com este documento: ${duplicada.nome}. Use o cadastro existente.`)
@@ -549,6 +556,7 @@ const DESCRICAO_ACAO: Record<AcaoCaso['tipo'], string> = {
   registrar_resultado: 'Registrou resultado do confirmatório',
   iniciar_tratamento: 'Iniciou tratamento',
   aplicar_dose: 'Registrou aplicação de dose',
+  reiniciar_esquema: 'Reiniciou o esquema de doses (intervalo maior que 14 dias)',
   registrar_seguimento: 'Registrou exame de seguimento',
   adicionar_parceria: 'Adicionou parceria',
   atualizar_parceria: 'Atualizou situação da parceria',
@@ -587,6 +595,10 @@ export interface TarefaResumo {
   /** Para o agente comunitário, o motivo é genérico: o diagnóstico não é exposto (sigilo/LGPD). */
   motivoExibido: string
   agravo?: Agravo
+  /** Gestante: vai para o topo da lista. O agente comunitário vê só "Prioridade", sem o motivo (sigilo). */
+  prioridade: boolean
+  /** Só para quem pode ver dado clínico. */
+  gestante?: boolean
   diasEmAberto: number
   /** Agente comunitário da microárea (usuário da UBS lotado nela). */
   acsNome?: string
@@ -611,11 +623,13 @@ export function listarBuscaAtiva(filtro: { status?: 'aberta' | 'concluida'; micr
           microarea: b.microareas.find((m) => m.id === t.microareaId),
           motivoExibido: sigilo ? 'Retorno pendente na UBS. Oriente a pessoa a procurar a equipe de enfermagem.' : t.motivo,
           agravo: sigilo ? undefined : caso?.agravo,
+          prioridade: t.status === 'aberta' && Boolean(caso?.gestante),
+          gestante: sigilo ? undefined : caso?.gestante,
           diasEmAberto: Math.max(0, diasEntre(t.criadaEm, t.concluidaEm ?? hoje)),
           acsNome: b.usuarios.find((x) => x.ativo && x.microareaId === t.microareaId)?.nome,
         }
       })
-      .sort((x, y) => y.diasEmAberto - x.diasEmAberto)
+      .sort(compararBuscaAtiva)
   })
 }
 
@@ -680,7 +694,10 @@ export function registrarEntradaLote(dados: EntradaLoteInput) {
     const u = exigir(b, 'estoque.gerir')
     const hoje = hojeISO()
     if (dados.validade <= hoje) throw new ErroDeNegocio('Não é possível dar entrada em lote vencido.')
-    if (dados.quantidade <= 0) throw new ErroDeNegocio('Informe a quantidade recebida.')
+    if (!Number.isInteger(dados.quantidade) || dados.quantidade <= 0 || dados.quantidade > MAXIMO.quantidade) {
+      throw new ErroDeNegocio(`Informe a quantidade recebida: número inteiro de 1 a ${MAXIMO.quantidade}.`)
+    }
+    if (!loteValido(dados.lote) || dados.lote.length > LIMITE.lote) throw new ErroDeNegocio('Número do lote inválido.')
     if (b.lotes.some((l) => l.ubsId === u.ubsId && l.tipo === dados.tipo && l.lote.toUpperCase() === dados.lote.toUpperCase())) {
       throw new ErroDeNegocio('Este lote já foi cadastrado. Use "Ajuste" para corrigir a quantidade.')
     }
@@ -932,6 +949,8 @@ export function salvarUsuario(dados: Omit<Usuario, 'id'>, id?: string) {
   return escrever((b) => {
     const u = exigir(b, 'config.gerir')
     if (!dados.nome.trim()) throw new ErroDeNegocio('Informe o nome.')
+    if (dados.nome.length > LIMITE.nome || !nomeDePessoaValido(dados.nome)) throw new ErroDeNegocio('Nome inválido: use só letras.')
+    if (dados.email && !emailValido(dados.email)) throw new ErroDeNegocio('E-mail inválido.')
     if (dados.perfil !== 'admin' && !dados.ubsId) throw new ErroDeNegocio('Selecione a UBS.')
     if (id === u.id && !dados.ativo) throw new ErroDeNegocio('Você não pode desativar o próprio usuário.')
     const limpo = {

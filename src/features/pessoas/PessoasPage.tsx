@@ -16,6 +16,7 @@ import { formatarData } from '@/lib/datas'
 import { plural } from '@/lib/texto'
 import { useEstadoNaUrl } from '@/lib/estadoNaUrl'
 import { nomeDeExibicao } from '@/domain/rules/pessoa'
+import { LIMITE } from '@/domain/rules/campos'
 
 /** A busca devolve no máximo 50 pessoas (limite da API). */
 const LIMITE_LISTA = 50
@@ -48,7 +49,7 @@ export default function PessoasPage() {
             <Field label="Buscar por nome, CNS ou CPF">
               <div className="relative">
                 <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted" aria-hidden />
-                <Input type="search" value={termo} onChange={(e) => setTermo(e.target.value)} className="pl-10" />
+                <Input type="search" maxLength={LIMITE.busca} value={termo} onChange={(e) => setTermo(e.target.value)} className="pl-10" />
               </div>
             </Field>
           </form>

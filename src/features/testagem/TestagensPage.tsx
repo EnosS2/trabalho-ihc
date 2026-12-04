@@ -16,6 +16,7 @@ import type { Agravo, ConclusaoAgravo } from '@/domain/types'
 import { formatarData, hojeISO, somarDias } from '@/lib/datas'
 import { plural } from '@/lib/texto'
 import { useBooleanoNaUrl, useEstadoNaUrl } from '@/lib/estadoNaUrl'
+import { LIMITE } from '@/domain/rules/campos'
 
 /**
  * Resultado por agravo. Só o que pede atenção (reagente, discordante, inválido, incompleto) ganha selo;
@@ -86,7 +87,7 @@ export default function TestagensPage() {
             <Field label="Nome da pessoa" className="lg:col-span-2">
               <div className="relative">
                 <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted" aria-hidden />
-                <Input type="search" value={termo} onChange={(e) => setTermo(e.target.value)} className="pl-10" />
+                <Input type="search" maxLength={LIMITE.busca} value={termo} onChange={(e) => setTermo(e.target.value)} className="pl-10" />
               </div>
             </Field>
             <Field label="De">

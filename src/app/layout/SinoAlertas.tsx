@@ -37,7 +37,8 @@ function useAlertas() {
   const { usuario } = useSessaoAtiva()
   const veCasos = pode(usuario, 'caso.ver')
   const veBusca = pode(usuario, 'busca.ver')
-  const veEstoque = pode(usuario, 'estoque.ver')
+  // Alerta de estoque só para quem gere o estoque: para a equipe, era ruído sobre o que ela não resolve.
+  const veEstoque = pode(usuario, 'estoque.gerir')
   const painel = usePainelUbs(veCasos)
   const busca = useBuscaAtiva({ status: 'aberta' }, veBusca)
   const estoque = useEstoque(veEstoque)

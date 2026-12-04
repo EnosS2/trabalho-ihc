@@ -191,6 +191,8 @@ export interface Tratamento {
   /** Doses programadas (sífilis). HIV/hepatites usam apenas iniciadoEm (vinculação). */
   doses: Dose[]
   local: 'ubs' | 'servico_especializado'
+  /** Esquemas interrompidos (mais de 14 dias entre doses, PCDT IST), guardados para a evolução clínica. */
+  interrompidos?: { reiniciadoEm: ISODate; doses: Dose[] }[]
 }
 
 export interface ExameSeguimento {

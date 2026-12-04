@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { ICONE } from '@/components/icones'
 import { cn } from '@/lib/cn'
 
@@ -37,6 +38,27 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     },
     [remover],
   )
+  // Com um diálogo modal aberto, o resto da página fica atrás do fundo escurecido e inerte: o aviso iria
+  // parar lá, borrado e sem clique. Por isso os avisos são levados para dentro do diálogo do topo.
+  const [modal, setModal] = useState<HTMLDialogElement | null>(null)
+  useEffect(() => {
+    const atualizar = () => {
+      const ehModal = (d: Element) => {
+        try {
+          return d.matches(':modal')
+        } catch {
+          return true // navegador sem :modal: todo <dialog> aberto aqui é modal
+        }
+      }
+      const abertos = [...document.querySelectorAll('dialog[open]')].filter(ehModal)
+      setModal((abertos.at(-1) as HTMLDialogElement | undefined) ?? null)
+    }
+    const observador = new MutationObserver(atualizar)
+    observador.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] })
+    atualizar()
+    return () => observador.disconnect()
+  }, [])
+  const destino = modal?.isConnected && modal.open ? modal : null
   const api = useMemo<ToastApi>(
     () => ({
       sucesso: (m, acao) => adicionar('sucesso', m, acao),
@@ -48,6 +70,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={api}>
       {children}
+      {createPortal(
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex flex-col items-center gap-2 p-4 sm:items-end">
         <div aria-live="polite" role="status" className="flex w-full flex-col items-center gap-2 sm:items-end">
           {itens
@@ -63,7 +86,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <ToastView key={i.id} item={i} aoFechar={() => remover(i.id)} />
             ))}
         </div>
-      </div>
+      </div>,
+        destino ?? document.body,
+      )}
     </Ctx.Provider>
   )
 }

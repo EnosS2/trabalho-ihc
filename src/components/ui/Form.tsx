@@ -103,8 +103,30 @@ export function GrupoCampos({ legenda, children, className }: { legenda: ReactNo
   )
 }
 
-export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cn(controle, className)} {...rest} />
+/**
+ * Campo de texto. Com `mascara`, o valor é reescrito a cada tecla (ex.: CPF só com dígitos e pontuação
+ * no lugar), antes de chegar ao `onChange`: o campo nunca guarda um caractere do tipo errado.
+ */
+export function Input({
+  className,
+  mascara,
+  onChange,
+  ...rest
+}: InputHTMLAttributes<HTMLInputElement> & { mascara?: (valor: string) => string }) {
+  return (
+    <input
+      className={cn(controle, className)}
+      onChange={
+        mascara
+          ? (e) => {
+              e.target.value = mascara(e.target.value)
+              onChange?.(e)
+            }
+          : onChange
+      }
+      {...rest}
+    />
+  )
 }
 
 /** Por que o texto digitado não é uma data aceitável (ou null se está vazio ou certo). */
@@ -236,8 +258,28 @@ export function InputData({
   )
 }
 
-export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cn(controle, 'min-h-24', className)} {...rest} />
+/** Texto longo. Com `maxLength`, mostra quantos caracteres já foram usados do limite. */
+export function Textarea({ className, onChange, maxLength, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const [digitados, setDigitados] = useState(String(rest.defaultValue ?? '').length)
+  const usados = rest.value !== undefined ? String(rest.value).length : digitados
+  return (
+    <>
+      <textarea
+        className={cn(controle, 'min-h-24', className)}
+        maxLength={maxLength}
+        onChange={(e) => {
+          setDigitados(e.target.value.length)
+          onChange?.(e)
+        }}
+        {...rest}
+      />
+      {maxLength !== undefined && (
+        <p className={cn('mt-1 text-right text-xs tabular', usados >= maxLength ? 'font-bold text-warning' : 'text-muted')}>
+          {usados} de {maxLength} caracteres
+        </p>
+      )}
+    </>
+  )
 }
 
 export function Select({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {

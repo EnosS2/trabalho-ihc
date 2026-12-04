@@ -4,7 +4,8 @@ import type { Pendencia } from './seguimento'
 
 /**
  * Alertas do sino da barra superior: o que é urgente, juntado das várias telas, para ser achado
- * de qualquer lugar. Cada fonte só entra se o perfil tem acesso a ela (quem chama passa `undefined`).
+ * de qualquer lugar. Cada fonte só entra se o perfil pode agir sobre ela (quem chama passa `undefined`): quem não
+ * gere o estoque não recebe alerta de lote.
  */
 export type DestinoAlerta =
   | { tela: 'pendencias'; janela: 'vencidas' | 'hoje' }
@@ -26,7 +27,7 @@ export interface Alerta {
 }
 
 export interface FontesAlertas {
-  pendencias?: Pick<Pendencia, 'vencida' | 'diasRestantes'>[]
+  pendencias?: (Pick<Pendencia, 'vencida' | 'diasRestantes'> & { gestante?: boolean })[]
   notificacoes?: { pendentes: number; atrasadas: number }
   estoque?: AlertaEstoque[]
   buscaAtivaAbertas?: number
@@ -37,6 +38,7 @@ export function montarAlertas(f: FontesAlertas): Alerta[] {
   const alertas: Alerta[] = []
   if (f.pendencias) {
     const vencidas = f.pendencias.filter((p) => p.vencida).length
+    const deGestante = f.pendencias.filter((p) => p.vencida && p.gestante).length
     const hoje = f.pendencias.filter((p) => p.diasRestantes === 0).length
     if (vencidas)
       alertas.push({
@@ -44,6 +46,7 @@ export function montarAlertas(f: FontesAlertas): Alerta[] {
         categoria: 'seguimento',
         grave: true,
         texto: `${plural(vencidas, 'pendência vencida', 'pendências vencidas')} no seguimento`,
+        detalhe: deGestante ? `${deGestante} de gestante` : undefined,
         destino: { tela: 'pendencias', janela: 'vencidas' },
       })
     if (hoje)
