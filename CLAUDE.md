@@ -34,7 +34,8 @@ Caminhos relativos a `src/`. Atualize esta seção ao criar, mover ou renomear a
 - `domain/rules/notificacao.ts` — quando o caso é notificável, destino, prazo e completude da ficha.
 - `domain/rules/estoque.ts` — FEFO, alertas de validade/mínimo, resumo por tipo, fechamento SISLOGLAB (CSV).
 - `domain/rules/alertas.ts` — `montarAlertas`: lista do sino (pendências, notificações, estoque, busca ativa), graves primeiro; `separarVistos`/`assinaturaAlerta` ("Limpar" do sino).
-- `domain/rules/indicadores.ts` — indicadores por UBS/território.
+- `domain/rules/indicadores.ts` — indicadores por UBS/território, em 4 blocos: pré-natal (C3), sífilis na gestação (PIAPS), vigilância (produção por agravo, vinculação em 30 dias `PRAZO_VINCULACAO_DIAS`, equidade por raça/cor, faixa etária, sexo e situação de rua) e cascata do cuidado; `gestantesEmPreNatal`.
+- `domain/rules/prenatal.ts` — `situacaoPreNatal`: testes do 1º trimestre (sífilis, HIV, hepatites B e C até a 13ª semana) e repetição no 3º (sífilis e HIV a partir da 28ª), janela pendente; DUM estimada pela idade gestacional quando falta.
 - `domain/rules/documentos.ts` — CNS/CPF (validar, formatar, mascarar), telefone.
 - `domain/rules/campos.ts` — `LIMITE` (tamanho máximo de cada campo de texto) e `MAXIMO` (numéricos); formato de nome, número do endereço, e-mail, lote, protocolo; `inteiroEntre`; máscaras de CPF, CNS e telefone enquanto se digita.
 - `domain/rules/pessoa.ts` — `nomeDeExibicao` (nome social), texto de busca, `enderecoDeExibicao`/`enderecoParaMapa` (pessoa em situação de rua: ponto de referência no lugar do endereço).
@@ -63,13 +64,15 @@ Caminhos relativos a `src/`. Atualize esta seção ao criar, mover ou renomear a
 - `datas.ts` — `hojeISO`/`agoraISO` usam a data fixa `DATA_REFERENCIA_DEMO` (09/11/2026); formatar datas, somar dias, idade, máscara dd/mm/aaaa. `texto.ts` — `plural()`. `cn.ts` — classes.
 - `estadoNaUrl.ts` — `useEstadoNaUrl`/`useBooleanoNaUrl`: filtros e abas guardados na URL.
 
+**Testes**: `test/setup.ts` (Vitest) e `test/fixtures.ts` (construtores de pessoa gestante e testagem para os testes das regras).
+
 **Telas (`features/`)**
 - `auth/LoginPage.tsx` — login fictício (`/entrar`): e-mail + senha da API mock e lista de acessos de demonstração.
 - `painel/` — painel por perfil (UBS para equipe e gestão, agente comunitário = busca ativa, admin).
 - `testagem/` — `NovaTestagemPage` (assistente em 4 passos), `TestagensPage` (lista), `TestagemDetalhePage`.
 - `pessoas/` — lista, detalhe, `PessoaFormulario` (cadastro, zod) usado na página e no diálogo do assistente.
 - `seguimento/` — `SeguimentoPage` (quadro/lista), `CasoDetalhePage` (ações, evolução clínica com curva do VDRL, quem vê o caso, notificação), `componentes.tsx` (lista de pendências, `ProximaAcao` em destaque, usada também na página da pessoa).
-- `busca-ativa/`, `notificacoes/`, `estoque/`, `indicadores/`, `auditoria/`, `config/` — uma página cada.
+- `busca-ativa/`, `notificacoes/`, `estoque/`, `indicadores/`, `auditoria/`, `config/` — uma página cada. `IndicadoresPage`: abas Pré-natal (C3, com a lista nominal "Gestantes a testar" da própria UBS), Sífilis na gestação (PIAPS), Vigilância (RDQA) e Cascata do cuidado; comparação entre UBS e tabela por coordenadoria seguem a aba aberta.
 - `ajuda/` — Central de ajuda (FAQ, fluxogramas, teclado), `GuiaInterfacePage` (paleta, tipografia, ícones), `PerfisPage`.
 
 **Documentação**: `TODO.md` (plano e registro de alterações), `PRODUCT.md` (contexto do produto para o Impeccable: usuários, propósito, compromissos fixos), `docs/design-ihc.md` (decisões de IHC), `docs/fluxograma-perfis.md` (fluxogramas dos 3 perfis, imagens em `docs/fluxogramas/`; atualizar ao mudar telas ou permissões), `docs/relatorio-melhorias.md` (Trabalho 1.2, Etapa 3: correções dos itens 6 a 10), `README.md`.
