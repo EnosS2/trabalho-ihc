@@ -225,13 +225,17 @@ export default function ConfiguracoesPage() {
               { id: 'unidades', rotulo: 'Unidades' },
               { id: 'demo', rotulo: 'Dados de demonstração' },
             ]}
+            acoes={
+              aba === 'usuarios' && (
+                <Button icone={UserPlus} onClick={() => setEditando('novo')}>
+                  Novo usuário
+                </Button>
+              )
+            }
           />
           <TabPanel idBase={idBase} id={aba} className="pt-5 focus:outline-none">
             {aba === 'usuarios' && (
               <div className="flex flex-col gap-4">
-                <div className="flex justify-end">
-                  <Button icone={UserPlus} onClick={() => setEditando('novo')}>Novo usuário</Button>
-                </div>
                 {usuarios.isLoading && <Carregando />}
                 {usuarios.error && <EstadoErro erro={usuarios.error} />}
                 {usuarios.data && (
