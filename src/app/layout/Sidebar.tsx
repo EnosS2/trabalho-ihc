@@ -139,11 +139,16 @@ export function Sidebar({ aberto, aoFechar }: { aberto: boolean; aoFechar: () =>
   return (
     <>
       {/* Desktop: fixa */}
-      <aside className="sticky top-0 hidden h-dvh flex-col overflow-y-auto bg-sidebar [--focus:var(--focus-sobre-escuro)] lg:flex">
-        <div className="px-5 pt-5 pb-2">
-          <Logo claro />
+      {/* Só o menu rola; o rodapé (tema e acessibilidade) fica fora da área de rolagem. Com zoom alto o menu
+          passa a rolar, e o Safari cortava o painel de acessibilidade (mesmo fixo) dentro dessa área.
+          z-30: a barra sticky prende o z-index do painel; sem ele, campos da página passavam por cima. */}
+      <aside className="sticky top-0 z-30 hidden h-dvh flex-col bg-sidebar [--focus:var(--focus-sobre-escuro)] lg:flex">
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="px-5 pt-5 pb-2">
+            <Logo claro />
+          </div>
+          <Navegacao />
         </div>
-        <Navegacao />
         <Rodape />
       </aside>
 
@@ -156,20 +161,22 @@ export function Sidebar({ aberto, aoFechar }: { aberto: boolean; aoFechar: () =>
             role="dialog"
             aria-modal="true"
             aria-label="Menu de navegação"
-            className="absolute inset-y-0 left-0 flex w-[min(20rem,85vw)] flex-col overflow-y-auto bg-sidebar shadow-2xl [--focus:var(--focus-sobre-escuro)]"
+            className="absolute inset-y-0 left-0 flex w-[min(20rem,85vw)] flex-col bg-sidebar shadow-2xl [--focus:var(--focus-sobre-escuro)]"
           >
-            <div className="flex items-center justify-between px-5 pt-4">
-              <Logo claro aoClicar={aoFechar} />
-              <button
-                type="button"
-                onClick={aoFechar}
-                aria-label="Fechar menu"
-                className="inline-flex size-11 items-center justify-center rounded-lg text-sidebar-fg hover:bg-white/10"
-              >
-                <X className="size-5" aria-hidden />
-              </button>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <div className="flex items-center justify-between px-5 pt-4">
+                <Logo claro aoClicar={aoFechar} />
+                <button
+                  type="button"
+                  onClick={aoFechar}
+                  aria-label="Fechar menu"
+                  className="inline-flex size-11 items-center justify-center rounded-lg text-sidebar-fg hover:bg-white/10"
+                >
+                  <X className="size-5" aria-hidden />
+                </button>
+              </div>
+              <Navegacao aoNavegar={aoFechar} emGaveta />
             </div>
-            <Navegacao aoNavegar={aoFechar} emGaveta />
             <Rodape />
           </div>
         </div>
@@ -181,7 +188,7 @@ export function Sidebar({ aberto, aoFechar }: { aberto: boolean; aoFechar: () =>
 /** Preferências de visualização, fixas no canto inferior esquerdo. */
 function Rodape() {
   return (
-    <div className="mt-auto flex items-center gap-1 px-3 pt-2 pb-4">
+    <div className="flex shrink-0 items-center gap-1 px-3 pt-2 pb-4">
       <AlternarTema />
       <Acessibilidade />
     </div>
