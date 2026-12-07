@@ -4,6 +4,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router'
 import { Acessibilidade } from '@/app/layout/Acessibilidade'
 import { AlternarTema } from '@/app/layout/AlternarTema'
 import { Logo } from '@/app/layout/Logo'
+import { destinoAposEntrar } from '@/app/rotas'
 import { Button } from '@/components/ui/Button'
 import { Aviso, Carregando } from '@/components/ui/Feedback'
 import { Field, Input, InputSenha } from '@/components/ui/Form'
@@ -20,7 +21,6 @@ export default function LoginPage() {
   const navegar = useNavigate()
   const local = useLocation()
   const estado = local.state as { de?: string; email?: string; nome?: string; trocarConta?: boolean } | null
-  const destino = estado?.de ?? '/'
   const sair = useSair()
   const trocarConta = Boolean(estado?.trocarConta)
 
@@ -46,7 +46,7 @@ export default function LoginPage() {
     encerrar(undefined)
   }, [trocarConta, temSessao, encerrar])
 
-  if (sessao.data && !trocarConta) return <Navigate to={destino} replace />
+  if (sessao.data && !trocarConta) return <Navigate to={destinoAposEntrar(estado?.de, sessao.data.usuario)} replace />
 
   const erroEmail = tentou && !email.trim() ? 'Informe seu e-mail.' : undefined
   const erroSenha = tentou && !senha ? 'Informe sua senha.' : undefined
@@ -56,8 +56,9 @@ export default function LoginPage() {
     setTentou(true)
     if (!email.trim() || !senha) return
     try {
-      await entrar.mutateAsync({ email, senha })
-      navegar(destino, { replace: true })
+      const usuario = await entrar.mutateAsync({ email, senha })
+      // Volta à página pedida só se a conta que entrou pode abri-la; senão, painel.
+      navegar(destinoAposEntrar(estado?.de, usuario), { replace: true })
     } catch {
       /* a mensagem aparece no aviso acima do botão */
     }

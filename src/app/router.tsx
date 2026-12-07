@@ -1,8 +1,8 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
 import { createBrowserRouter, Outlet } from 'react-router'
 import { Carregando } from '@/components/ui/Feedback'
-import type { Permissao } from '@/domain/permissoes'
 import { AppShell } from './layout/AppShell'
+import { PERMISSAO_DA_ROTA, type RotaProtegida } from './rotas'
 import { ExigePermissao, Protegida } from './sessao'
 
 // Divisão de código por página: gráficos (Recharts) só carregam onde são usados.
@@ -29,8 +29,9 @@ const GuiaInterface = pagina(() => import('@/features/ajuda/GuiaInterfacePage'))
 const NaoEncontrada = pagina(() => import('@/features/NaoEncontradaPage'))
 const Login = pagina(() => import('@/features/auth/LoginPage'))
 
-function com(permissao: Permissao | undefined, elemento: ReactNode) {
-  return permissao ? <ExigePermissao permissao={permissao}>{elemento}</ExigePermissao> : elemento
+/** Página protegida pela permissão da rota (tabela em `rotas.ts`). */
+function com(rota: RotaProtegida, elemento: ReactNode) {
+  return <ExigePermissao permissao={PERMISSAO_DA_ROTA[rota]}>{elemento}</ExigePermissao>
 }
 
 const Carregar = ({ children }: { children: ReactNode }) => (
@@ -60,22 +61,22 @@ export const router = createBrowserRouter([
           </Carregar>
         ),
         children: [
-          { index: true, element: com('painel.ver', <Painel />) },
-          { path: 'testagem/nova', element: com('testagem.registrar', <NovaTestagem />) },
-          { path: 'testagens', element: com('testagem.ver', <Testagens />) },
-          { path: 'testagens/:id', element: com('testagem.ver', <TestagemDetalhe />) },
-          { path: 'pessoas', element: com('pessoa.ver', <Pessoas />) },
-          { path: 'pessoas/nova', element: com('pessoa.editar', <PessoaForm />) },
-          { path: 'pessoas/:id', element: com('pessoa.ver', <PessoaDetalhe />) },
-          { path: 'pessoas/:id/editar', element: com('pessoa.editar', <PessoaForm />) },
-          { path: 'seguimento', element: com('caso.ver', <Seguimento />) },
-          { path: 'seguimento/:id', element: com('caso.ver', <CasoDetalhe />) },
-          { path: 'busca-ativa', element: com('busca.ver', <BuscaAtiva />) },
-          { path: 'notificacoes', element: com('notificacao.ver', <Notificacoes />) },
-          { path: 'estoque', element: com('estoque.ver', <Estoque />) },
-          { path: 'indicadores', element: com('indicadores.ubs', <Indicadores />) },
-          { path: 'auditoria', element: com('auditoria.ver', <Auditoria />) },
-          { path: 'configuracoes', element: com('config.gerir', <Configuracoes />) },
+          { index: true, element: com('/', <Painel />) },
+          { path: 'testagem/nova', element: com('/testagem/nova', <NovaTestagem />) },
+          { path: 'testagens', element: com('/testagens', <Testagens />) },
+          { path: 'testagens/:id', element: com('/testagens/:id', <TestagemDetalhe />) },
+          { path: 'pessoas', element: com('/pessoas', <Pessoas />) },
+          { path: 'pessoas/nova', element: com('/pessoas/nova', <PessoaForm />) },
+          { path: 'pessoas/:id', element: com('/pessoas/:id', <PessoaDetalhe />) },
+          { path: 'pessoas/:id/editar', element: com('/pessoas/:id/editar', <PessoaForm />) },
+          { path: 'seguimento', element: com('/seguimento', <Seguimento />) },
+          { path: 'seguimento/:id', element: com('/seguimento/:id', <CasoDetalhe />) },
+          { path: 'busca-ativa', element: com('/busca-ativa', <BuscaAtiva />) },
+          { path: 'notificacoes', element: com('/notificacoes', <Notificacoes />) },
+          { path: 'estoque', element: com('/estoque', <Estoque />) },
+          { path: 'indicadores', element: com('/indicadores', <Indicadores />) },
+          { path: 'auditoria', element: com('/auditoria', <Auditoria />) },
+          { path: 'configuracoes', element: com('/configuracoes', <Configuracoes />) },
           { path: 'ajuda', element: <Ajuda /> },
           { path: 'ajuda/guia-de-interface', element: <GuiaInterface /> },
           { path: 'perfis', element: <Perfis /> },

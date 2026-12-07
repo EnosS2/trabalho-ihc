@@ -97,20 +97,24 @@ export function Protegida({ children }: { children: ReactNode }) {
 
 export function ExigePermissao({ permissao, children }: { permissao: Permissao; children: ReactNode }) {
   const permitido = usePode(permissao)
-  if (!permitido) {
-    return (
-      <div className="mx-auto flex max-w-lg flex-col items-center gap-3 py-16 text-center">
-        <ICONE.auditoria className="size-10 text-muted" aria-hidden />
-        <h1 className="text-2xl font-bold">Acesso restrito</h1>
-        <p className="text-muted">
-          Seu perfil não tem permissão para esta área. Se precisar de acesso, fale com a gestão da UBS ou
-          com o suporte.
-        </p>
-        <LinkButton to="/" variante="secundario">
-          Voltar ao painel
-        </LinkButton>
-      </div>
-    )
-  }
-  return <>{children}</>
+  return permitido ? <>{children}</> : <AcessoRestrito />
+}
+
+function AcessoRestrito() {
+  useEffect(() => {
+    document.title = 'Acesso restrito · Testagem UBS'
+  }, [])
+  return (
+    <div className="mx-auto flex max-w-lg flex-col items-center gap-3 py-16 text-center">
+      <ICONE.auditoria className="size-10 text-muted" aria-hidden />
+      <h1 className="text-2xl font-bold">Acesso restrito</h1>
+      <p className="text-muted">
+        Seu perfil não tem permissão para esta área. Se precisar de acesso, fale com a gestão da UBS ou
+        com o suporte.
+      </p>
+      <LinkButton to="/" variante="secundario">
+        Voltar ao painel
+      </LinkButton>
+    </div>
+  )
 }

@@ -41,7 +41,7 @@ export function useDesbloquearSessao() {
     onSuccess: () => qc.invalidateQueries(),
   })
 }
-function useTrocaDeSessao<TVars>(fn: (vars: TVars) => Promise<unknown>) {
+function useTrocaDeSessao<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: fn,
