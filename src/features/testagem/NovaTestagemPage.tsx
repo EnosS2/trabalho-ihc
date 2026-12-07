@@ -539,16 +539,26 @@ export default function NovaTestagemPage() {
                 ? `${plural(concluida.casos.length, 'caso aberto', 'casos abertos')} para seguimento. Os prazos já estão no painel.`
                 : 'Nenhum caso precisou ser aberto.'}
             </p>
-            <div className="flex flex-wrap justify-center gap-2">
-              {concluida.casos.map((c) => (
-                <LinkButton key={c.id} to={`/seguimento/${c.id}`} icone={ICONE.seguimento}>
-                  Abrir caso de {AGRAVO_ROTULO[c.agravo]}
-                </LinkButton>
-              ))}
-              <LinkButton to={`/testagens/${concluida.testagem.id}`} variante="secundario">
+            {concluida.casos.length > 0 && (
+              // Casos em grade de 2 colunas, botões do mesmo tamanho; com número ímpar, o último ocupa a linha toda.
+              <div
+                className={cn(
+                  'grid w-full gap-2',
+                  concluida.casos.length > 1 && 'sm:grid-cols-2 sm:[&>*:last-child:nth-child(odd)]:col-span-2',
+                )}
+              >
+                {concluida.casos.map((c) => (
+                  <LinkButton key={c.id} to={`/seguimento/${c.id}`} icone={ICONE.seguimento} className="w-full">
+                    Abrir caso de {AGRAVO_ROTULO[c.agravo]}
+                  </LinkButton>
+                ))}
+              </div>
+            )}
+            <div className="grid w-full gap-2 border-t border-border pt-4 sm:grid-cols-2">
+              <LinkButton to={`/testagens/${concluida.testagem.id}`} variante="secundario" className="w-full">
                 Ver testagem
               </LinkButton>
-              <Button variante="secundario" icone={ICONE.novaTestagem} onClick={reiniciar}>
+              <Button variante="secundario" icone={ICONE.novaTestagem} onClick={reiniciar} className="w-full">
                 Nova testagem
               </Button>
             </div>
