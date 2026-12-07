@@ -156,9 +156,10 @@ export function gerarBancoDemo(hoje: ISODate = hojeISO()): Banco {
       banco.usuarios.push({ ...e, email, id: `usr-${u.id.slice(4)}-${i}` })
     })
   }
-  /** Quem testa na UBS: equipe e gestão, sem os agentes comunitários (lotados numa microárea). */
-  const executores = (ubsId: string) =>
-    banco.usuarios.filter((u) => u.ubsId === ubsId && !u.microareaId && (u.perfil === 'equipe' || u.perfil === 'gestao'))
+  /** Quem testa na UBS: a equipe, sem os agentes comunitários (lotados numa microárea). A gestão não testa. */
+  const executores = (ubsId: string) => banco.usuarios.filter((u) => u.ubsId === ubsId && !u.microareaId && u.perfil === 'equipe')
+  /** Quem gere a UBS (estoque e notificação). */
+  const gestor = (ubsId: string) => banco.usuarios.find((u) => u.ubsId === ubsId && u.perfil === 'gestao')
 
   // ---------- Estoque ----------
   let seqLote = 0
@@ -182,7 +183,7 @@ export function gerarBancoDemo(hoje: ISODate = hojeISO()): Banco {
       tipo: 'entrada',
       quantidade: qtd,
       data: recebidoEm,
-      usuarioId: executores(ubsId).find((u) => u.perfil === 'gestao')?.id ?? 'usr-beatriz',
+      usuarioId: gestor(ubsId)?.id ?? 'usr-beatriz',
       motivo: 'Recebimento do almoxarifado central',
     })
     return lote
@@ -469,7 +470,7 @@ export function gerarBancoDemo(hoje: ISODate = hojeISO()): Banco {
     if (envio > hoje) continue
     n.status = 'enviada'
     n.enviadaEm = `${envio}T${String(int(8, 17)).padStart(2, '0')}:${String(int(0, 59)).padStart(2, '0')}:00`
-    n.enviadaPorId = executores(n.ubsId).find((u) => u.perfil === 'gestao')?.id
+    n.enviadaPorId = gestor(n.ubsId)?.id
     n.protocolo = n.destino === 'sentinela' ? `SEN-${envio.slice(0, 4)}-${int(100000, 999999)}` : `E-mail DVS ${envio}`
   }
 
@@ -569,7 +570,7 @@ export function gerarBancoDemo(hoje: ISODate = hojeISO()): Banco {
       t.tentativas.push({
         id: `tent-${t.id}`,
         data: somarDias(t.criadaEm, int(0, 3)) > hoje ? hoje : somarDias(t.criadaEm, int(0, 3)),
-        usuarioId: acs?.id ?? 'usr-beatriz',
+        usuarioId: acs?.id ?? executores(t.ubsId)[0]?.id ?? 'usr-ana',
         meio: pick(['visita', 'telefone', 'mensagem'] as const),
         resultado: pick(['nao_encontrado', 'endereco_incorreto', 'contato_realizado'] as const),
       })

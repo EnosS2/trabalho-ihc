@@ -33,7 +33,7 @@ export interface Banco {
   auditoria: EventoAuditoria[]
 }
 
-export const VERSAO_BANCO = 8
+export const VERSAO_BANCO = 9
 
 let contador = 0
 export function novoId(prefixo: string): string {

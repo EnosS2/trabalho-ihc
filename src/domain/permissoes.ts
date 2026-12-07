@@ -38,10 +38,29 @@ const EQUIPE: Permissao[] = [
   'notificacao.ver',
 ]
 
+/**
+ * Gestão e vigilância: responsável técnico(a) da UBS e Gestão APS / Vigilância, num perfil só.
+ * Não faz o atendimento (testar, cadastrar, conduzir o caso, registrar contato da busca ativa): isso é da
+ * equipe. Consulta o que a equipe registra para acompanhar, e cuida do estoque, da notificação e dos indicadores.
+ */
+const GESTAO: Permissao[] = [
+  'painel.ver',
+  'testagem.ver',
+  'pessoa.ver',
+  'caso.ver',
+  'busca.ver',
+  'estoque.ver',
+  'estoque.gerir',
+  'notificacao.ver',
+  'notificacao.enviar',
+  'indicadores.ubs',
+  'indicadores.rede',
+  'auditoria.ver',
+]
+
 export const PERMISSOES: Record<Perfil, readonly Permissao[]> = {
   equipe: EQUIPE,
-  /** Gestão: responsável técnico(a) da UBS e Gestão APS / Vigilância, num perfil só. */
-  gestao: [...EQUIPE, 'estoque.gerir', 'notificacao.enviar', 'indicadores.ubs', 'indicadores.rede', 'auditoria.ver'],
+  gestao: GESTAO,
   admin: ['painel.ver', 'auditoria.ver', 'config.gerir'],
 }
 
@@ -57,7 +76,7 @@ export const NIVEL_ACESSO: Record<Perfil, { nivel: number; escopo: string; descr
     nivel: 2,
     escopo: 'Própria UBS (gestão) e rede (agregado)',
     descricao:
-      'Responsável técnico(a) e Gestão APS / Vigilância: tudo da equipe, mais estoque, notificações, auditoria da UBS e indicadores da UBS e de toda a rede (agregados, sem identificação).',
+      'Responsável técnico(a) e Gestão APS / Vigilância: não faz o atendimento (testagem, cadastro, condutas, busca ativa), só acompanha o que a equipe registra. Gerencia o estoque, envia as notificações, consulta a auditoria da UBS e os indicadores da UBS e de toda a rede (agregados, sem identificação).',
   },
   admin: {
     nivel: 3,

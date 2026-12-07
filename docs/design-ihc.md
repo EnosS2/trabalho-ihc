@@ -8,8 +8,9 @@ A mesma informação aparece, com os componentes reais, em **Ajuda → Guia de i
 ## 1. Perfis de usuários (níveis de acesso)
 
 O sistema tem três perfis em níveis hierárquicos. Eram cinco; agente comunitário e executor viraram um perfil só
-(equipe de saúde), e responsável técnico e Gestão APS / Vigilância viraram outro (gestão e vigilância), cada um com a
-soma das permissões dos dois. O menu, as rotas, os botões e a API aplicam a mesma matriz
+(equipe de saúde), e responsável técnico e Gestão APS / Vigilância viraram outro (gestão e vigilância). A gestão
+não faz o atendimento (testar, cadastrar, registrar conduta ou contato da busca ativa): só consulta o que a equipe
+registra e cuida do estoque, das notificações, dos indicadores e da auditoria. O menu, as rotas, os botões e a API aplicam a mesma matriz
 de permissões (`src/domain/permissoes.ts`). A API não depende do menu escondido: ela recusa o que o perfil não pode fazer.
 
 | Nível | Perfil | Quem é | Escopo dos dados |
@@ -57,7 +58,7 @@ visualização de cadastro é registrada na auditoria.
 | Perfil | Telas | Principais ações |
 |---|---|---|
 | Equipe de saúde | Painel do dia, Nova testagem, Testagens, Pessoas, Seguimento, Busca ativa | Registrar a testagem guiada pelo fluxograma; cadastrar pessoa; registrar coleta, resultado, doses, VDRL, parcerias e desfecho; ligar com um toque e registrar visita, telefonema ou mensagem (o agente comunitário abre a busca ativa na própria microárea) |
-| Gestão e vigilância | Tudo da equipe + Estoque, Notificações, Indicadores (UBS e rede), Auditoria | Entrada, baixa e ajuste de lotes; fechamento SISLOGLAB (CSV); conferir completude e registrar envio da notificação; comparar coordenadorias e UBS; exportar CSV |
+| Gestão e vigilância | Painel da gestão, Estoque, Notificações, Indicadores (UBS e rede), Auditoria; Testagens, Pessoas, Seguimento e Busca ativa só para consulta | Entrada, baixa e ajuste de lotes; fechamento SISLOGLAB (CSV); conferir completude e registrar envio da notificação; comparar coordenadorias e UBS; exportar CSV |
 | Admin | Painel administrativo, Configurações, Auditoria | Usuários e lotação; prazos e estoque mínimo; restaurar demonstração |
 
 Cada perfil entra num **painel próprio** com as tarefas do dia, sem telas que não usa.

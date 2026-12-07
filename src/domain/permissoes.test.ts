@@ -13,9 +13,11 @@ describe('perfis fundidos', () => {
     expect(pode(equipe, 'indicadores.ubs')).toBe(false)
   })
 
-  it('gestão (RT + Gestão APS) tem tudo da equipe, mais gestão da UBS e indicadores da rede', () => {
-    for (const p of PERMISSOES.equipe) expect(PERMISSOES.gestao).toContain(p)
+  it('gestão (RT + Gestão APS) gere a UBS e vê a rede, sem fazer o atendimento da equipe', () => {
     const gestao = { perfil: 'gestao' as const }
+    for (const p of ['testagem.registrar', 'pessoa.editar', 'caso.editar', 'busca.registrar'] as const) expect(pode(gestao, p)).toBe(false)
+    for (const p of ['testagem.ver', 'pessoa.ver', 'caso.ver', 'busca.ver'] as const) expect(pode(gestao, p)).toBe(true)
+    expect(PERMISSOES.gestao).not.toContain('testagem.registrar')
     expect(pode(gestao, 'estoque.gerir')).toBe(true)
     expect(pode(gestao, 'notificacao.enviar')).toBe(true)
     expect(pode(gestao, 'indicadores.rede')).toBe(true)

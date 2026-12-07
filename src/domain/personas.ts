@@ -41,13 +41,14 @@ export const PERSONA: Record<Perfil, Persona> = {
     motivo:
       'Precisa evitar que kits vençam ou faltem, notificar dentro do prazo e comparar a unidade com as outras UBS e territórios para cobrar o seguimento onde ele atrasa.',
     tarefas: [
-      'Tudo da equipe de saúde',
+      'Acompanhar o seguimento e a busca ativa da equipe, só para consulta',
       'Gerenciar o estoque: lotes, baixas e fechamento SISLOGLAB',
       'Enviar notificações',
       'Indicadores da UBS e da rede: comparar UBS e coordenadorias, exportar CSV',
       'Consultar a auditoria da UBS',
     ],
-    naoVe: 'Não vê pessoas de outras UBS (delas, só números agregados) nem configura o sistema.',
+    naoVe:
+      'Não faz o atendimento: não registra testagem, não cadastra pessoa, não registra conduta nem contato da busca ativa (isso é da equipe). Não vê pessoas de outras UBS (delas, só números agregados) nem configura o sistema.',
   },
   admin: {
     nome: 'Paula Schmitt',

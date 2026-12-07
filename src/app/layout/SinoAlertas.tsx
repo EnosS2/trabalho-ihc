@@ -36,7 +36,9 @@ function caminho(d: DestinoAlerta): string {
 function useAlertas() {
   const { usuario } = useSessaoAtiva()
   const veCasos = pode(usuario, 'caso.ver')
-  const veBusca = pode(usuario, 'busca.ver')
+  // Pendências de seguimento e busca ativa só para quem faz o atendimento: a gestão acompanha, não executa.
+  const conduzCasos = pode(usuario, 'caso.editar')
+  const veBusca = pode(usuario, 'busca.registrar')
   // Alerta de estoque só para quem gere o estoque: para a equipe, era ruído sobre o que ela não resolve.
   const veEstoque = pode(usuario, 'estoque.gerir')
   const painel = usePainelUbs(veCasos)
@@ -44,7 +46,7 @@ function useAlertas() {
   const estoque = useEstoque(veEstoque)
   const temFonte = veCasos || veBusca || veEstoque
   const alertas = montarAlertas({
-    pendencias: painel.data?.pendencias,
+    pendencias: conduzCasos ? painel.data?.pendencias : undefined,
     notificacoes:
       painel.data && pode(usuario, 'notificacao.enviar')
         ? { pendentes: painel.data.resumo.notificacoesPendentes, atrasadas: painel.data.resumo.notificacoesAtrasadas }

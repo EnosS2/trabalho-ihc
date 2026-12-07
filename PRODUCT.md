@@ -18,9 +18,10 @@ Três perfis de acesso (desde 04/12/2026; antes eram cinco):
   compartilhado da sala de atendimento e entre outros atendimentos; e agentes comunitários de saúde (ACS), no
   celular, durante as visitas na microárea. Registram a testagem seguindo o fluxograma do Ministério da Saúde,
   cadastram pessoas, conduzem o seguimento do caso e fazem a busca ativa de quem perdeu um retorno.
-- **Gestão e vigilância** (nível 2): responsável técnico(a) da UBS e Gestão da APS / Vigilância (DVS). Tudo da
-  equipe, mais estoque de testes por lote, envio de notificações, auditoria da UBS e indicadores da UBS e da rede
-  (agregados).
+- **Gestão e vigilância** (nível 2): responsável técnico(a) da UBS e Gestão da APS / Vigilância (DVS). Não faz o
+  atendimento (testagem, cadastro, condutas, busca ativa): acompanha o que a equipe registra, só para consulta.
+  Gerencia o estoque de testes por lote, envia as notificações, consulta a auditoria da UBS e os indicadores da UBS e
+  da rede (agregados).
 - **Administração** (nível 3): suporte de TI da Secretaria. Usuários, lotação, prazos e estoque mínimo, auditoria;
   sem acesso a dado clínico.
 

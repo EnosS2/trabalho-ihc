@@ -67,18 +67,19 @@ flowchart TD
 
 ## 2. Gestão e vigilância
 
-Faz tudo o que a equipe faz e, além disso, gerencia o estoque, completa e envia as notificações, acompanha os
-indicadores da UBS e da rede (só números agregados das outras UBS) e consulta a auditoria.
+Não faz o atendimento: testagem, cadastro, condutas e busca ativa são da equipe, e a gestão só os consulta.
+Gerencia o estoque, confere e envia as notificações, acompanha os indicadores da UBS e da rede (só números agregados
+das outras UBS) e consulta a auditoria.
 
 ```mermaid
 flowchart TD
   inicio(["Acessar o sistema"]) --> login["Login<br/>e-mail institucional e senha<br/>ou conta gov.br"]
   login --> ok{"Autenticado?"}
   ok -- "Não" --> erro["Mensagem de erro"] --> login
-  ok -- "Sim" --> painel["Painel da UBS<br/>pendências e números da UBS"]
+  ok -- "Sim" --> painel["Painel da gestão<br/>notificações a enviar, alertas<br/>do estoque e números da UBS"]
   painel --> tarefa{"O que fazer?"}
 
-  tarefa -- "Atendimento" --> atend(["Testagem e seguimento<br/>como a equipe"])
+  tarefa -- "Acompanhar" --> atend(["Seguimento e busca ativa<br/>da equipe, só consulta"])
 
   tarefa -- "Estoque" --> alerta{"Lote vencendo ou<br/>abaixo do mínimo?"}
   alerta -- "Sim" --> repor["Usar primeiro o que vence antes<br/>e pedir reposição"]
@@ -88,7 +89,7 @@ flowchart TD
 
   tarefa -- "Notificações" --> fila["Fila de notificações<br/>com prazo de cada uma"]
   fila --> ficha{"Ficha completa?"}
-  ficha -- "Não" --> completar["Completar os dados<br/>escolaridade, raça/cor..."] --> ficha
+  ficha -- "Não" --> completar["Pedir à equipe que complete<br/>escolaridade, raça/cor..."] --> ficha
   ficha -- "Sim" --> envio(["Enviar ao Sentinela<br/>ou à DVS"])
 
   tarefa -- "Indicadores" --> filtro["UBS ou rede<br/>período, coordenadoria e UBS"]
@@ -192,8 +193,8 @@ flowchart TB
     inicio(["Acessar o sistema"]) --> login["Login<br/>e-mail institucional e senha<br/>ou conta gov.br"]
     login --> ok{"Autenticado?"}
     ok -- "Não" --> erro["Mensagem de erro"] --> login
-    ok -- "Sim" --> painel["Painel da UBS<br/>pendências e números<br/>da UBS"]
-    painel --> atend(["Atendimento<br/>como a equipe"])
+    ok -- "Sim" --> painel["Painel da gestão<br/>notificações, estoque<br/>e números da UBS"]
+    painel --> atend(["Seguimento da equipe<br/>só consulta"])
   end
   subgraph estoque["Estoque"]
     direction LR
@@ -205,7 +206,7 @@ flowchart TB
   subgraph notificacoes["Notificações"]
     direction LR
     fila["Fila com prazo<br/>de cada uma"] --> ficha{"Ficha completa?"}
-    ficha -- "Não" --> completar["Completar<br/>os dados"] --> ficha
+    ficha -- "Não" --> completar["Pedir à equipe<br/>que complete"] --> ficha
     ficha -- "Sim" --> envio(["Enviar ao Sentinela<br/>ou à DVS"])
   end
   subgraph indicadores["Indicadores e auditoria"]

@@ -450,6 +450,7 @@ function textoFicha(d: CasoDetalhe): string {
 
 function CartaoNotificacao({ d }: { d: CasoDetalhe }) {
   const podeEnviar = usePode('notificacao.enviar')
+  const podeCompletarCadastro = usePode('pessoa.editar')
   const marcar = useMarcarEnviada()
   const toast = useToast()
   const [aberto, setAberto] = useState(false)
@@ -513,7 +514,7 @@ function CartaoNotificacao({ d }: { d: CasoDetalhe }) {
         </ul>
         </details>
         <div className="flex flex-wrap gap-2">
-          {c.percentual < 100 && (
+          {c.percentual < 100 && podeCompletarCadastro && (
             <LinkButton to={`/pessoas/${d.pessoa.id}/editar`} variante="secundario" tamanho="sm" icone={UserPlus}>
               Completar cadastro
             </LinkButton>

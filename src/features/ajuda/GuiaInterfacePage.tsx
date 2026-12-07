@@ -49,7 +49,7 @@ const PERFIS: Perfil[] = ['equipe', 'gestao', 'admin']
 
 const TELAS: Record<Perfil, { telas: string; acoes: string[] }> = {
   equipe: { telas: 'Painel do dia, Nova testagem, Testagens, Pessoas, Seguimento e Busca ativa (projetada primeiro para celular)', acoes: ['Registrar testagem guiada pelo fluxograma (próximo teste, lote FEFO, conduta)', 'Cadastrar pessoa já com os campos da notificação', 'Registrar coleta, resultado, doses, VDRL, parcerias e desfecho', 'Busca ativa: ligar com um toque (link tel:) e registrar visita, telefonema ou mensagem'] },
-  gestao: { telas: 'Tudo da equipe, mais Estoque, Notificações, Indicadores (UBS e rede) e Auditoria', acoes: ['Entrada, baixa e ajuste de lotes; fechamento SISLOGLAB em CSV', 'Conferir completude e registrar envio ao Sentinela/DVS', 'Comparar UBS e coordenadorias; exportar CSV sem dados identificados'] },
+  gestao: { telas: 'Painel da gestão, Estoque, Notificações, Indicadores (UBS e rede) e Auditoria; Testagens, Pessoas, Seguimento e Busca ativa só para consulta (não testa, não cadastra, não registra conduta)', acoes: ['Entrada, baixa e ajuste de lotes; fechamento SISLOGLAB em CSV', 'Conferir completude e registrar envio ao Sentinela/DVS', 'Comparar UBS e coordenadorias; exportar CSV sem dados identificados'] },
   admin: { telas: 'Painel administrativo, Configurações e Auditoria', acoes: ['Criar usuários e atribuir perfil/lotação', 'Ajustar prazos e estoque mínimo', 'Consultar a trilha de auditoria'] },
 }
 
