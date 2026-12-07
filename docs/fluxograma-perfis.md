@@ -69,7 +69,8 @@ flowchart TD
 
 Não faz o atendimento: testagem, cadastro, condutas e busca ativa são da equipe, e a gestão só os consulta.
 Gerencia o estoque, confere e envia as notificações, acompanha os indicadores da UBS e da rede (só números agregados
-das outras UBS) e consulta a auditoria.
+das outras UBS) e consulta a auditoria. O menu lateral dela tem só a parte de gestão (Painel, Notificações,
+Estoque, Indicadores, Auditoria e Ajuda); o que a equipe registra ela consulta pelos links das próprias telas.
 
 ```mermaid
 flowchart TD

@@ -10,7 +10,9 @@ A mesma informação aparece, com os componentes reais, em **Ajuda → Guia de i
 O sistema tem três perfis em níveis hierárquicos. Eram cinco; agente comunitário e executor viraram um perfil só
 (equipe de saúde), e responsável técnico e Gestão APS / Vigilância viraram outro (gestão e vigilância). A gestão
 não faz o atendimento (testar, cadastrar, registrar conduta ou contato da busca ativa): só consulta o que a equipe
-registra e cuida do estoque, das notificações, dos indicadores e da auditoria. O menu, as rotas, os botões e a API aplicam a mesma matriz
+registra e cuida do estoque, das notificações, dos indicadores e da auditoria. Por isso o menu lateral da gestão tem só
+Painel, Notificações, Estoque, Indicadores, Auditoria e Ajuda; testagens, pessoas e casos ela abre pelos links das
+próprias telas (o caso de uma notificação, por exemplo). O menu, as rotas, os botões e a API aplicam a mesma matriz
 de permissões (`src/domain/permissoes.ts`). A API não depende do menu escondido: ela recusa o que o perfil não pode fazer.
 
 | Nível | Perfil | Quem é | Escopo dos dados |

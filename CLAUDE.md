@@ -46,7 +46,7 @@ Caminhos relativos a `src/`. Atualize esta seção ao criar, mover ou renomear a
 - `data/seed.ts` — dados fictícios determinísticos; `data/banco.ts` — estrutura e `VERSAO_BANCO` (subir ao mudar o seed); `data/store.ts` — localStorage.
 
 **App e layout**
-- `app/router.tsx` — rotas. `app/rotas.ts` — `PERMISSAO_DA_ROTA` (permissão de cada rota) e `destinoAposEntrar` (para onde ir depois do login: a página pedida só se a conta pode abri-la). `app/navegacao.ts` — itens e grupos do menu lateral.
+- `app/router.tsx` — rotas. `app/rotas.ts` — `PERMISSAO_DA_ROTA` (permissão de cada rota) e `destinoAposEntrar` (para onde ir depois do login: a página pedida só se a conta pode abri-la). `app/navegacao.ts` — itens e grupos do menu lateral; `menuDe(usuario)` monta o menu da conta (a gestão tem menu próprio, só com a parte de gestão).
 - `app/sessao.tsx` — sessão demo (sem sessão → `/entrar`; bloqueada → `TelaBloqueada` por cima), `useBloqueioPorInatividade`, `usePode`, bloqueio por permissão. `app/preferencias.tsx` — fonte, alto contraste, tema, animações.
 - `app/versao.ts` — versão mostrada no fim da Central de ajuda (data do último commit, injetada pelo `vite.config.ts`).
 - `app/layout/` — `AppShell` (estrutura, sem rodapé), `Sidebar`, `Topbar` (identidade do usuário em todas as telas, menu do usuário, bloquear tela, sair), `TelaBloqueada` (desbloqueio com a senha da mesma conta), `Identidade` (`Avatar`, `perfilELotacao`), `SinoAlertas` (sino da barra superior, fonte única de alertas, com "Limpar"), `Suspenso` (painel suspenso do sino e do menu do usuário), `BuscaGlobal` (busca de pessoas, atalho `/`; escondida nas listas que têm busca própria), `Acessibilidade`, `AlternarTema`, `Logo`.

@@ -290,6 +290,16 @@ html[data-fonte='3'] {
   background-color: var(--border-strong);
   border-width: 2px;
 }
+/*
+ * Rola sem mostrar a barra (menu lateral do desktop): a barra ficava entre a aba do item ativo e a
+ * página, cortando a aba encaixada. Continua rolando com trackpad, roda do mouse, toque e Tab.
+ */
+.rolagem-sem-barra {
+  scrollbar-width: none;
+}
+.rolagem-sem-barra::-webkit-scrollbar {
+  display: none;
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,

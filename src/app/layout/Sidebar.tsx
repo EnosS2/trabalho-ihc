@@ -2,8 +2,7 @@ import { X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import { useSessaoAtiva } from '@/app/sessao'
-import { NAVEGACAO } from '@/app/navegacao'
-import { pode } from '@/domain/permissoes'
+import { menuDe } from '@/app/navegacao'
 import { cn } from '@/lib/cn'
 import { Acessibilidade } from './Acessibilidade'
 import { AlternarTema } from './AlternarTema'
@@ -73,12 +72,10 @@ function Navegacao({ aoNavegar, emGaveta }: { aoNavegar?: () => void; emGaveta?:
           style={{ transform: `translateY(${pos.top}px)`, height: pos.height }}
         />
       )}
-      {NAVEGACAO.map((grupo) => {
-        const itens = grupo.itens.filter((i) => !i.permissao || pode(usuario, i.permissao))
-        if (itens.length === 0) return null
+      {menuDe(usuario).map(({ titulo, itens }) => {
         return (
-          <div key={grupo.titulo}>
-            <p className="mb-1 px-3 text-sm text-sidebar-fg/75">{grupo.titulo}</p>
+          <div key={titulo}>
+            <p className="mb-1 px-3 text-sm text-sidebar-fg/75">{titulo}</p>
             <ul className="flex flex-col gap-0.5">
               {itens.map((item) => {
                 return (
@@ -141,9 +138,10 @@ export function Sidebar({ aberto, aoFechar }: { aberto: boolean; aoFechar: () =>
       {/* Desktop: fixa */}
       {/* Só o menu rola; o rodapé (tema e acessibilidade) fica fora da área de rolagem. Com zoom alto o menu
           passa a rolar, e o Safari cortava o painel de acessibilidade (mesmo fixo) dentro dessa área.
-          z-30: a barra sticky prende o z-index do painel; sem ele, campos da página passavam por cima. */}
+          z-30: a barra sticky prende o z-index do painel; sem ele, campos da página passavam por cima.
+          Sem barra de rolagem visível: ela ficava entre a aba do item ativo e a página. */}
       <aside className="sticky top-0 z-30 hidden h-dvh flex-col bg-sidebar [--focus:var(--focus-sobre-escuro)] lg:flex">
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="rolagem-sem-barra min-h-0 flex-1 overflow-y-auto">
           <div className="px-5 pt-5 pb-2">
             <Logo claro />
           </div>
